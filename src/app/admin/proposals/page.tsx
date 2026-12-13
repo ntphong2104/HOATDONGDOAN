@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
+import DriveBackfillPanel from '@/components/DriveBackfillPanel';
 import { fetchMeCached } from '@/lib/client/me-cache';
 import {
   PlusIcon,
@@ -328,6 +329,10 @@ export default function ProposalsListPage() {
           )}
         </div>
 
+        {(user?.isSuperAdmin || user?.tier === 'super_admin' || user?.tier === 'youth_union') && (
+          <DriveBackfillPanel onSynced={() => { void fetchProposals(); }} />
+        )}
+
         {loading ? (
           <div style={{ textAlign: 'center', padding: '4rem' }}>
             <SpinnerIcon size={36} color="var(--primary-600)" />
@@ -449,24 +454,24 @@ export default function ProposalsListPage() {
                       <span>{item.room_name || 'Hội trường / Phòng họp'}</span>
                     </span>
 
-                    {isSafeExternalUrl(item.plan_url) && (
+                    {isSafeExternalUrl(item.archived_plan_url || item.plan_url) && (
                       <button
                         type="button"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
-                          window.open(item.plan_url!, '_blank', 'noopener,noreferrer');
+                          window.open((item.archived_plan_url || item.plan_url)!, '_blank', 'noopener,noreferrer');
                         }}
                         className={styles.metaChip}
                         style={{
-                          background: 'var(--tint-blue-bg)',
-                          color: 'var(--text-brand)',
-                          border: '1px solid var(--tint-blue-border)',
+                          background: item.archived_plan_url ? '#dcfce7' : 'var(--tint-blue-bg)',
+                          color: item.archived_plan_url ? '#166534' : 'var(--text-brand)',
+                          border: `1px solid ${item.archived_plan_url ? '#86efac' : 'var(--tint-blue-border)'}`,
                           fontWeight: 700,
                           cursor: 'pointer',
                         }}
                       >
-                        <span>File Kế Hoạch ↗</span>
+                        <span>{item.archived_plan_url ? 'Kế Hoạch (Kho Drive ĐTN) ↗' : 'File Kế Hoạch ↗'}</span>
                       </button>
                     )}
                   </div>

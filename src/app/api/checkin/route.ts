@@ -6,6 +6,7 @@ import { isEventPastDeadline, isEventTooEarlyForCheckin, getEarliestCheckinTime,
 import { getVietnamDateString, getVietnamHHMM } from '@/lib/utils/vn-date';
 import { getAuthContext, invalidateAuthContextCache, canManageEvent, canScanEvent } from '@/lib/supabase/auth-helper';
 import { getEventMeta, saveEventMeta, getSessionCheckIns, saveSessionCheckIn, checkinAtomic, getRegistrationExtras } from '@/lib/constants/event-meta-store';
+import { resolveEventAttendancePolicy } from '@/lib/utils/official-attendance';
 import { getUserProfileExtra, getUserProfileExtraWithFallback } from '@/lib/constants/user-profile-store';
 import { verifyPersonalQRToken } from '@/lib/utils/personal-qr';
 import { isValidMSSV } from '@/lib/utils/extract-mssv';
@@ -628,16 +629,23 @@ export async function POST(req: Request) {
       });
     }
 
+    const attendancePolicy = resolveEventAttendancePolicy(event, meta);
+    const pendingSuffix = attendancePolicy.attendance_finalized
+      ? ''
+      : ' (Tạm tính — sẽ tính chính thức sau khi đơn vị nộp và ĐTN xác nhận Báo cáo tổng kết)';
+
     return NextResponse.json({
       success: true,
       data: {
         student: finalStudent,
         checkin_time: new Date().toISOString(),
         session_name: matchedSessionName,
+        attendance_finalized: attendancePolicy.attendance_finalized,
+        final_report_status: attendancePolicy.final_report_status,
       },
       message: sessions.length > 0
-        ? `Đã điểm danh thành công "${matchedSessionName}" cho sinh viên ${finalStudent.full_name} (${mssv})!`
-        : `Đã điểm danh thành công cho sinh viên ${finalStudent.full_name} (${mssv})!`,
+        ? `Đã điểm danh thành công "${matchedSessionName}" cho sinh viên ${finalStudent.full_name} (${mssv})!${pendingSuffix}`
+        : `Đã điểm danh thành công cho sinh viên ${finalStudent.full_name} (${mssv})!${pendingSuffix}`,
     });
 
   } catch (err: any) {

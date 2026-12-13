@@ -264,6 +264,17 @@
   }
   
   .userNameText {
-    max-width: 100px;
+    max-width: 96px;
+  }
+}
+
+@media (max-width: 480px) {
+  .triggerButton {
+    padding: 0.28rem 0.45rem;
+    gap: 0.3rem;
+  }
+
+  .userNameText {
+    display: none;
   }
 }

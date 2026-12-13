@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
 import { enrichHistoryWithSessionCounts } from '@/lib/constants/event-meta-store';
+import { resolveEventPolicyMap } from '@/lib/utils/official-attendance';
 import { sanitizePostgrestValue } from '@/lib/security/sanitizer';
 import { getMasterStudentByMssv, isPlaceholderClass } from '@/lib/utils/student-profile';
 
@@ -133,6 +134,20 @@ export async function GET(request: Request) {
       Array.from(historyMap.values())
     );
 
+    const policyMap = await resolveEventPolicyMap(
+      supabase,
+      formattedHistory.map((h: any) => String(h.event_id || ''))
+    );
+    const enrichedHistory = formattedHistory.map((h: any) => {
+      const policy = policyMap.get(String(h.event_id || ''));
+      return {
+        ...h,
+        attendance_finalized: policy ? policy.attendance_finalized : true,
+        final_report_status: policy ? policy.final_report_status : 'not_required',
+      };
+    });
+    const officialCount = enrichedHistory.filter((h: any) => h.attendance_finalized !== false).length;
+
     return NextResponse.json({
       success: true,
       data: {
@@ -142,8 +157,9 @@ export async function GET(request: Request) {
           class_id: targetStudent?.class_id || delegateClassId || '',
           email: targetStudent?.email || `${cleanMssv.toLowerCase()}@student.ptithcm.edu.vn`,
         },
-        total_attended: formattedHistory.length,
-        history: formattedHistory,
+        total_attended: officialCount,
+        pending_final_report_count: enrichedHistory.length - officialCount,
+        history: enrichedHistory,
       },
     });
   } catch (err: any) {

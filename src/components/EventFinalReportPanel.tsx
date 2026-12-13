@@ -1,0 +1,395 @@
+'use client';
+
+import React, { useState } from 'react';
+import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
+import type { Event, FinalReportStatus } from '@/lib/types';
+
+function getFinalReportStatusLabel(status: FinalReportStatus): string {
+  switch (status) {
+    case 'not_required':
+      return 'ĐTN — Tính chính thức ngay';
+    case 'approved':
+      return 'Đã xác nhận BCTK (Chính thức)';
+    case 'submitted':
+      return 'Đã nộp BCTK (Chờ ĐTN xác nhận)';
+    case 'rejected':
+      return 'Cần bổ sung BCTK';
+    case 'pending':
+    default:
+      return 'Chờ nộp báo cáo tổng kết';
+  }
+}
+
+interface EventFinalReportPanelProps {
+  event: Event;
+  canReview: boolean;
+  onUpdated?: (updatedFields: Partial<Event>) => void;
+}
+
+export default function EventFinalReportPanel({
+  event,
+  canReview,
+  onUpdated,
+}: EventFinalReportPanelProps) {
+  const status: FinalReportStatus =
+    event.final_report_status ||
+    (event.requires_final_report === false || event.attendance_finalized === true
+      ? 'not_required'
+      : 'pending');
+  const isOfficial = Boolean(event.attendance_finalized ?? status === 'not_required');
+  const effectiveReportUrl = event.final_report_archived_url || event.final_report_url || '';
+
+  const [reportUrl, setReportUrl] = useState(event.final_report_url || '');
+  const [submitNote, setSubmitNote] = useState('');
+  const [reviewNote, setReviewNote] = useState('');
+  const [showRejectBox, setShowRejectBox] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMessage(null);
+
+    const parsed = parseGoogleDriveUrl(reportUrl);
+    if (!parsed.valid) {
+      setMessage({ type: 'err', text: parsed.error });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/events/${event.event_id}/final-report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          final_report_url: reportUrl.trim(),
+          note: submitNote.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setMessage({ type: 'err', text: json?.error || 'Không thể nộp báo cáo tổng kết' });
+        return;
+      }
+      setMessage({ type: 'ok', text: json.message || 'Đã nộp báo cáo tổng kết!' });
+      if (onUpdated && json.data) {
+        onUpdated(json.data);
+      }
+    } catch (err: any) {
+      setMessage({ type: 'err', text: err?.message || 'Lỗi kết nối' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReview = async (action: 'approve' | 'reject') => {
+    setMessage(null);
+    if (action === 'reject' && !reviewNote.trim()) {
+      setMessage({ type: 'err', text: 'Vui lòng nhập lý do yêu cầu đơn vị bổ sung.' });
+      return;
+    }
+
+    setReviewing(true);
+    try {
+      const res = await fetch(`/api/events/${event.event_id}/final-report`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          note: reviewNote.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setMessage({ type: 'err', text: json?.error || 'Không thể xử lý xác nhận báo cáo' });
+        return;
+      }
+      setMessage({ type: 'ok', text: json.message || 'Đã cập nhật trạng thái báo cáo!' });
+      setShowRejectBox(false);
+      setReviewNote('');
+      if (onUpdated && json.data) {
+        onUpdated(json.data);
+      }
+    } catch (err: any) {
+      setMessage({ type: 'err', text: err?.message || 'Lỗi kết nối' });
+    } finally {
+      setReviewing(false);
+    }
+  };
+
+  const badgeBg = isOfficial
+    ? '#dcfce7'
+    : status === 'submitted'
+    ? '#dbeafe'
+    : status === 'rejected'
+    ? '#fee2e2'
+    : '#fef3c7';
+  const badgeColor = isOfficial
+    ? '#166534'
+    : status === 'submitted'
+    ? '#1e40af'
+    : status === 'rejected'
+    ? '#991b1b'
+    : '#92400e';
+
+  return (
+    <div
+      style={{
+        border: `1px solid ${isOfficial ? '#86efac' : '#fcd34d'}`,
+        borderRadius: 12,
+        padding: '14px 16px',
+        marginBottom: 16,
+        background: isOfficial ? 'rgba(220, 252, 231, 0.25)' : 'rgba(254, 243, 199, 0.25)',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+        }}
+      >
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span>Báo cáo tổng kết & Chốt điểm danh chính thức</span>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                padding: '2px 9px',
+                borderRadius: 999,
+                background: badgeBg,
+                color: badgeColor,
+              }}
+            >
+              {getFinalReportStatusLabel(status)}
+            </span>
+          </div>
+          {!isOfficial && (
+            <div style={{ fontSize: 12, color: '#92400e', marginTop: 4 }}>
+              Điểm danh tại sự kiện này đang ở trạng thái <strong>tạm tính</strong>. Toàn bộ sinh viên sẽ chỉ được
+              tính chính thức vào lịch sử & BXH sau khi đơn vị nộp link Google Drive Báo cáo tổng kết và{' '}
+              <strong>Đoàn TN bấm Xác nhận</strong>.
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {effectiveReportUrl && (
+            <a
+              href={effectiveReportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                padding: '6px 11px',
+                borderRadius: 8,
+                background: '#1d4ed8',
+                color: '#fff',
+                fontSize: 12,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              {event.final_report_archived_url ? 'Xem BCTK (Kho Drive ĐTN) ↗' : 'Xem BCTK ↗'}
+            </a>
+          )}
+          {event.drive_folder_url && (
+            <a
+              href={event.drive_folder_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                padding: '6px 11px',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                background: '#fff',
+                color: '#1e293b',
+                fontSize: 12,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Thư mục dự án Drive ↗
+            </a>
+          )}
+        </div>
+      </div>
+
+      {event.final_report_note && (
+        <div
+          style={{
+            marginTop: 8,
+            padding: '8px 10px',
+            borderRadius: 8,
+            background: status === 'rejected' ? '#fef2f2' : '#f8fafc',
+            color: status === 'rejected' ? '#991b1b' : '#334155',
+            fontSize: 12,
+          }}
+        >
+          <strong>Ghi chú:</strong> {event.final_report_note}
+        </div>
+      )}
+
+      {/* Form nộp / cập nhật báo cáo tổng kết (hiện khi sự kiện cần BCTK và chưa chốt chính thức) */}
+      {status !== 'not_required' && !isOfficial && (
+        <form onSubmit={handleSubmitReport} style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <input
+              type="url"
+              value={reportUrl}
+              onChange={(e) => setReportUrl(e.target.value)}
+              placeholder="Dán link Google Drive Báo cáo tổng kết (bắt buộc mở quyền Xem)..."
+              required
+              style={{
+                flex: '1 1 280px',
+                padding: '8px 10px',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                fontSize: 13,
+              }}
+            />
+            <input
+              type="text"
+              value={submitNote}
+              onChange={(e) => setSubmitNote(e.target.value)}
+              placeholder="Ghi chú thêm (tùy chọn)"
+              style={{
+                flex: '0 1 200px',
+                padding: '8px 10px',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                fontSize: 13,
+              }}
+            />
+            <button
+              type="submit"
+              disabled={submitting}
+              style={{
+                padding: '8px 14px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#0f766e',
+                color: '#fff',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: submitting ? 'wait' : 'pointer',
+              }}
+            >
+              {submitting
+                ? 'Đang kiểm tra & lưu kho...'
+                : status === 'submitted'
+                ? 'Cập nhật link BCTK'
+                : 'Nộp Báo cáo tổng kết'}
+            </button>
+          </div>
+          <div style={{ fontSize: 11, color: '#64748b' }}>
+            Chỉ chấp nhận link Google Drive (drive.google.com / docs.google.com) đã bật quyền &quot;Bất kỳ ai có đường liên kết đều có thể xem&quot; hoặc chia sẻ quyền Xem cho kho Drive Đoàn TN.
+          </div>
+        </form>
+      )}
+
+      {/* Nút Xác nhận / Yêu cầu bổ sung dành riêng cho Đoàn TN / Super Admin */}
+      {canReview && status === 'submitted' && !isOfficial && (
+        <div
+          style={{
+            marginTop: 12,
+            paddingTop: 10,
+            borderTop: '1px dashed #cbd5e1',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <button
+              type="button"
+              disabled={reviewing}
+              onClick={() => handleReview('approve')}
+              style={{
+                padding: '8px 14px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#16a34a',
+                color: '#fff',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: reviewing ? 'wait' : 'pointer',
+              }}
+            >
+              {reviewing ? 'Đang chốt...' : '✓ Xác nhận BCTK & Chốt điểm danh chính thức'}
+            </button>
+
+            <button
+              type="button"
+              disabled={reviewing}
+              onClick={() => setShowRejectBox((v) => !v)}
+              style={{
+                padding: '8px 12px',
+                borderRadius: 8,
+                border: '1px solid #dc2626',
+                background: '#fff',
+                color: '#dc2626',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Yêu cầu bổ sung
+            </button>
+          </div>
+
+          {showRejectBox && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                value={reviewNote}
+                onChange={(e) => setReviewNote(e.target.value)}
+                placeholder="Nhập lý do yêu cầu đơn vị bổ sung báo cáo..."
+                style={{
+                  flex: '1 1 260px',
+                  padding: '7px 10px',
+                  borderRadius: 8,
+                  border: '1px solid #fca5a5',
+                  fontSize: 12,
+                }}
+              />
+              <button
+                type="button"
+                disabled={reviewing}
+                onClick={() => handleReview('reject')}
+                style={{
+                  padding: '7px 12px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: '#dc2626',
+                  color: '#fff',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Gửi yêu cầu bổ sung
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {message && (
+        <div
+          style={{
+            marginTop: 8,
+            fontSize: 12,
+            fontWeight: 600,
+            color: message.type === 'ok' ? '#15803d' : '#dc2626',
+          }}
+        >
+          {message.text}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -14,7 +14,12 @@ import { checkRoomConflicts } from '@/lib/utils/room-booking-server';
 import { normalizeAllowedCohorts } from '@/lib/utils/cohort';
 import { normalizeAllowedLcds } from '@/lib/utils/lcd';
 import { vnWallClockToDate } from '@/lib/utils/vn-date';
-import { fetchAllRows } from '@/lib/supabase/pagination';
+import { fetchAllRows, chunkArray } from '@/lib/supabase/pagination';
+import {
+  verifyDriveLinkForSubmission,
+  archiveDriveUrlToProjectFolder,
+} from '@/lib/google-drive/archive';
+import { buildInitialAttendancePolicy } from '@/lib/utils/official-attendance';
 import type { EventProposal } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -135,8 +140,31 @@ export async function GET(req: Request) {
       const stored = getStoredProposals();
       const storedMap = new Map(stored.map(s => [s.id, s]));
 
+      // Batch-fetch proposal_meta from system_settings for Drive archive metadata
+      const propMetaMap: Record<string, any> = {};
+      const propIds = proposals.map((p: any) => p.id).filter(Boolean);
+      if (propIds.length > 0) {
+        try {
+          await Promise.all(
+            chunkArray(propIds.map((id: string) => `proposal_meta_${id}`), 100).map(async (keys) => {
+              const { data: metaRows } = await supabase
+                .from('system_settings')
+                .select('key, value')
+                .in('key', keys);
+              for (const row of metaRows || []) {
+                const pid = String(row.key || '').replace('proposal_meta_', '');
+                try {
+                  propMetaMap[pid] = typeof row.value === 'string' ? JSON.parse(row.value) : row.value;
+                } catch {}
+              }
+            })
+          );
+        } catch {}
+      }
+
       const proposalsWithRatings = proposals.map((prop) => {
         const local = storedMap.get(prop.id);
+        const pMeta = propMetaMap[prop.id] || {};
         const dbHandover = handoverDb[prop.id];
         const rawSummary = summarizeUnitRatings(allRatings || [], prop.organization_unit || 'Đơn vị tổ chức');
         const summary = isSuperAdmin
@@ -150,6 +178,14 @@ export async function GET(req: Request) {
             };
         return {
           ...prop,
+          plan_url: prop.plan_url || pMeta.plan_url || local?.plan_url || null,
+          drive_folder_id: prop.drive_folder_id || pMeta.drive_folder_id || null,
+          drive_folder_url: prop.drive_folder_url || pMeta.drive_folder_url || null,
+          archived_plan_url: prop.archived_plan_url || pMeta.archived_plan_url || null,
+          archived_plan_file_id: prop.archived_plan_file_id || pMeta.archived_plan_file_id || null,
+          drive_archive_status: prop.drive_archive_status || pMeta.drive_archive_status || (prop.plan_url || pMeta.plan_url ? 'pending' : 'none'),
+          drive_archive_error: prop.drive_archive_error || pMeta.drive_archive_error || null,
+          drive_archived_at: prop.drive_archived_at || pMeta.drive_archived_at || null,
           key_status: dbHandover?.key_status || prop.key_status || local?.key_status || 'pending',
           key_handed_at: dbHandover?.key_handed_at || prop.key_handed_at || local?.key_handed_at || null,
           key_handed_by: dbHandover?.key_handed_by || prop.key_handed_by || local?.key_handed_by || null,
@@ -236,20 +272,23 @@ export async function POST(req: Request) {
     // Giới hạn Liên Chi Đoàn được đăng ký — rỗng = Toàn Học viện (mặc định)
     const normalizedLcds = normalizeAllowedLcds(allowed_lcds);
 
-    // Sanitize description and plan_url
+    // Sanitize description and strictly validate plan_url (MUST be Google Drive when provided)
     const sanitizedDescription = description ? sanitizeInput(String(description).slice(0, 5000)) : null;
     let sanitizedPlanUrl: string | null = null;
     if (plan_url && typeof plan_url === 'string' && plan_url.trim()) {
-      let rawUrl = plan_url.trim();
-      if (!rawUrl.startsWith('http://') && !rawUrl.startsWith('https://')) {
-        rawUrl = `https://${rawUrl}`;
+      const driveCheck = await verifyDriveLinkForSubmission(plan_url.trim());
+      if (!driveCheck.ok || !driveCheck.parsed) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              driveCheck.error ||
+              'Đường dẫn kế hoạch bắt buộc phải là link Google Drive hợp lệ và đã mở quyền Xem.',
+          },
+          { status: 400 }
+        );
       }
-      try {
-        const parsed = new URL(rawUrl);
-        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-          sanitizedPlanUrl = parsed.toString();
-        }
-      } catch {}
+      sanitizedPlanUrl = driveCheck.parsed.normalizedUrl;
     }
 
     // ── Server-side: enforce organization_unit for non-super-admin ──
@@ -440,11 +479,32 @@ export async function POST(req: Request) {
       }
 
       if (!insertErr && createdProp) {
+        // Auto-archive plan_url into Youth Union Google Drive when configured
+        const archiveRes = sanitizedPlanUrl
+          ? await archiveDriveUrlToProjectFolder({
+              rawUrl: sanitizedPlanUrl,
+              semester: 'Chưa xếp kỳ',
+              unitName: sanitizeInput(finalOrganizationUnit) || 'Liên Chi Đoàn',
+              projectTitle: sanitizedTitle,
+              projectDate: start_date,
+              category: 'plan',
+            })
+          : { status: 'none' as const };
+
+        const archivedAt = archiveRes.status === 'synced' ? new Date().toISOString() : null;
+
         newProposal = {
           ...createdProp,
           sessions: normalizedSessions,
           description: sanitizedDescription,
           plan_url: sanitizedPlanUrl,
+          drive_folder_id: archiveRes.folderId || null,
+          drive_folder_url: archiveRes.folderUrl || null,
+          archived_plan_url: archiveRes.archivedUrl || null,
+          archived_plan_file_id: archiveRes.archivedFileId || null,
+          drive_archive_status: archiveRes.status,
+          drive_archive_error: archiveRes.error || null,
+          drive_archived_at: archivedAt,
           allowed_cohorts: normalizedCohorts,
           allowed_lcds: normalizedLcds,
         };
@@ -454,9 +514,35 @@ export async function POST(req: Request) {
           sessions: normalizedSessions,
           description: sanitizedDescription ?? undefined,
           plan_url: sanitizedPlanUrl ?? undefined,
+          drive_folder_id: archiveRes.folderId || null,
+          drive_folder_url: archiveRes.folderUrl || null,
+          archived_plan_url: archiveRes.archivedUrl || null,
+          archived_plan_file_id: archiveRes.archivedFileId || null,
+          drive_archive_status: archiveRes.status,
+          drive_archive_error: archiveRes.error || null,
+          drive_archived_at: archivedAt,
           allowed_cohorts: normalizedCohorts,
           allowed_lcds: normalizedLcds,
         });
+
+        // Best-effort persist Drive archive columns to event_proposals table
+        if (sanitizedPlanUrl) {
+          try {
+            await supabase
+              .from('event_proposals')
+              .update({
+                drive_folder_id: archiveRes.folderId || null,
+                drive_folder_url: archiveRes.folderUrl || null,
+                archived_plan_url: archiveRes.archivedUrl || null,
+                archived_plan_file_id: archiveRes.archivedFileId || null,
+                drive_archive_status: archiveRes.status,
+                drive_archive_error: archiveRes.error || null,
+                drive_archived_at: archivedAt,
+              })
+              .eq('id', createdProp.id);
+          } catch {}
+        }
+
         saveProposalToStore(newProposal);
 
         try {

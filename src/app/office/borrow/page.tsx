@@ -164,7 +164,7 @@ export default function OfficeBorrowPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (chosenItems.length === 0) {
-      toast.error('Vui lòng chọn ít nhất 1 vật phẩm cần mượn từ danh sách bên trái.');
+      toast.error('Vui lòng chọn ít nhất 1 vật phẩm cần mượn từ danh sách vật tư.');
       return;
     }
     if (dueDate < borrowDate) {
@@ -400,7 +400,7 @@ export default function OfficeBorrowPage() {
 
               {chosenItems.length === 0 ? (
                 <div className={styles.emptyCart}>
-                  Chưa chọn vật phẩm nào. Bấm dấu <strong>+</strong> ở kho bên trái để thêm.
+                  Chưa chọn vật phẩm nào. Bấm dấu <strong>+</strong> ở danh sách vật tư để thêm.
                 </div>
               ) : (
                 <div className={styles.selectedList}>

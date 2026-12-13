@@ -33,6 +33,7 @@ import {
   type RoomConflict,
 } from '@/lib/utils/room-booking';
 import { getSelectableCohorts } from '@/lib/utils/cohort';
+import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
 import { LCD_DEFINITIONS, normalizeLcdCode, formatLcdsLabel } from '@/lib/utils/lcd';
 import { vnWallClockToUtcMs } from '@/lib/utils/vn-date';
 import styles from './page.module.css';
@@ -51,15 +52,15 @@ export default function NewProposalPage() {
   // Form states
   const [title, setTitle] = useState('');
   const [organizationUnit, setOrganizationUnit] = useState('LCĐ Khoa Công nghệ Thông tin');
-  // Use Vietnam timezone (UTC+7) for default date
+  // Use Vietnam timezone (UTC+7) for default date — initialized in useEffect to prevent SSR/Client hydration mismatch (#418)
   const getVNDate = () => {
     const now = new Date();
     const vnTime = new Date(now.getTime() + (7 * 60 * 60 * 1000));
     return vnTime.toISOString().split('T')[0];
   };
-  const [startDate, setStartDate] = useState(getVNDate);
+  const [startDate, setStartDate] = useState('');
   const [startTime, setStartTime] = useState('08:00');
-  const [endDate, setEndDate] = useState(getVNDate);
+  const [endDate, setEndDate] = useState('');
   const [endTime, setEndTime] = useState('11:30');
 
   const [participantCount, setParticipantCount] = useState<number | string>(60);
@@ -86,7 +87,7 @@ export default function NewProposalPage() {
     {
       id: 'session_1',
       name: 'Buổi 1 (Khai mạc / Toàn thể)',
-      session_date: getVNDate(),
+      session_date: '',
       start_time: '08:00',
       end_time: '11:30',
       room_id: '',
@@ -220,8 +221,16 @@ export default function NewProposalPage() {
   // Whether the user is Super Admin (can pick any unit) or locked to their own
   const [lockedUnit, setLockedUnit] = useState<string | null>(null);
 
-  // Auto-detect logged-in user unit
+  // Auto-detect logged-in user unit & initialize default VN date on client mount (avoids React #418 hydration mismatch)
   useEffect(() => {
+    void Promise.resolve().then(() => {
+      const todayVn = getVNDate();
+      setStartDate((prev) => prev || todayVn);
+      setEndDate((prev) => prev || todayVn);
+      setSessionsList((prev) =>
+        prev.map((s, idx) => (idx === 0 && !s.session_date ? { ...s, session_date: todayVn } : s))
+      );
+    });
     fetchMeCached()
       .then(({ json: data }) => {
         if (data?.success && data?.data) {
@@ -429,7 +438,13 @@ export default function NewProposalPage() {
     }
 
     if (!planUrl || !planUrl.trim()) {
-      setErrorMessage('Vui lòng đính kèm Link File Kế Hoạch Chi Tiết (Google Drive / PDF) trước khi nộp.');
+      setErrorMessage('Vui lòng đính kèm Link File Kế Hoạch Chi Tiết (Google Drive) trước khi nộp.');
+      return;
+    }
+
+    const parsedPlanDrive = parseGoogleDriveUrl(planUrl);
+    if (!parsedPlanDrive.valid) {
+      setErrorMessage(parsedPlanDrive.error);
       return;
     }
 
@@ -1518,17 +1533,33 @@ export default function NewProposalPage() {
               {/* Link file Google Drive / PDF */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 <label style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-body)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span>Link File Kế Hoạch Chi Tiết (Google Drive / PDF / Docx): <span style={{ color: 'var(--status-red-text)' }}>*</span></span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--status-red-text)', fontWeight: 600 }}>Bắt buộc</span>
+                  <span>Link File Kế Hoạch Chi Tiết (Bắt buộc Google Drive): <span style={{ color: 'var(--status-red-text)' }}>*</span></span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--status-red-text)', fontWeight: 600 }}>Chỉ nhận Google Drive</span>
                 </label>
                 <input
                   type="url"
                   value={planUrl}
                   onChange={(e) => setPlanUrl(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/... hoặc link tài liệu kế hoạch"
+                  placeholder="https://drive.google.com/file/d/... hoặc https://drive.google.com/drive/folders/..."
                   className={styles.inputField}
                   style={{ width: '100%' }}
                 />
+
+                {planUrl.trim() && !parseGoogleDriveUrl(planUrl).valid && (
+                  <div
+                    style={{
+                      padding: '0.6rem 0.85rem',
+                      borderRadius: '8px',
+                      background: '#fef2f2',
+                      border: '1px solid #fecaca',
+                      fontSize: '0.8rem',
+                      color: '#b91c1c',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {(parseGoogleDriveUrl(planUrl) as { valid: false; error: string }).error}
+                  </div>
+                )}
 
                 <div
                   style={{
@@ -1546,7 +1577,7 @@ export default function NewProposalPage() {
                 >
                   <span style={{ fontSize: '1rem', lineHeight: 1, display: 'flex' }}><LightbulbIcon size={14} /></span>
                   <span>
-                    <strong>Mẹo:</strong> Hãy dán đường link chia sẻ từ Google Drive ở chế độ <i>&quot;Bất kỳ ai có liên kết đều có thể xem&quot;</i>. Hệ thống chỉ lưu đường dẫn URL, giúp bạn linh hoạt cập nhật nội dung file trên Drive bất kỳ lúc nào mà không cần nộp lại đơn.
+                    <strong>Quy định lưu kho tự động:</strong> Bắt buộc dán link Google Drive ở chế độ <i>&quot;Bất kỳ ai có đường liên kết đều có thể xem&quot;</i> (hoặc chia sẻ quyền Xem cho email kho Drive Đoàn TN). Hệ thống sẽ tự động nhân bản tệp về kho Drive của Đoàn Trường để không bao giờ bị mất hồ sơ.
                   </span>
                 </div>
               </div>

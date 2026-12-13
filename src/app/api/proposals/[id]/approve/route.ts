@@ -7,6 +7,7 @@ import { saveEventMeta, getProposalMeta, saveProposalMeta } from '@/lib/constant
 import { OFFICIAL_UNITS } from '@/lib/constants/units';
 import { notifyUsersByEmail, notifyStudentsByScope } from '@/lib/utils/web-push';
 import { getVietnamDateString, vnWallClockToUtcMs } from '@/lib/utils/vn-date';
+import { buildInitialAttendancePolicy } from '@/lib/utils/official-attendance';
 import type { ProposalStage, EventProposal } from '@/lib/types';
 
 export async function POST(
@@ -168,26 +169,62 @@ export async function POST(
     try {
       const participantCount = Number(proposal.participant_count) || 0;
       const volunteerCount = Number((proposal as any).volunteer_count) || 0;
+      const attendancePolicy = buildInitialAttendancePolicy({
+        proposalUnit: proposal.organization_unit,
+        creatorEmail: proposal.created_by,
+      });
+      const inheritedDriveFolderId =
+        (proposal as any).drive_folder_id || propMetaInitial.drive_folder_id || null;
+      const inheritedDriveFolderUrl =
+        (proposal as any).drive_folder_url || propMetaInitial.drive_folder_url || null;
 
-      const { data: newEvent, error: createEventErr } = await supabase
+      const baseEventPayload: Record<string, any> = {
+        event_name: proposal.title,
+        event_date: proposal.start_date,
+        start_time: proposal.start_time,
+        end_time: proposal.end_time,
+        status: 'active',
+        is_active: true,
+        created_by: proposal.created_by,
+        semester: proposal.semester || 'Chưa xếp kỳ',
+        is_registration_open: participantCount > 0,
+        // Giới hạn khóa chọn lúc nộp kế hoạch → tự động áp vào sự kiện (rỗng = tất cả khóa)
+        allowed_cohorts: Array.isArray(propMetaInitial.allowed_cohorts) && propMetaInitial.allowed_cohorts.length > 0
+          ? propMetaInitial.allowed_cohorts
+          : null,
+      };
+
+      const fullEventPayload: Record<string, any> = {
+        ...baseEventPayload,
+        drive_folder_id: inheritedDriveFolderId,
+        drive_folder_url: inheritedDriveFolderUrl,
+        requires_final_report: attendancePolicy.requires_final_report,
+        final_report_status: attendancePolicy.final_report_status,
+        attendance_finalized: attendancePolicy.attendance_finalized,
+        attendance_finalized_at: attendancePolicy.attendance_finalized_at,
+      };
+
+      let { data: newEvent, error: createEventErr } = await supabase
         .from('events')
-        .insert({
-          event_name: proposal.title,
-          event_date: proposal.start_date,
-          start_time: proposal.start_time,
-          end_time: proposal.end_time,
-          status: 'active',
-          is_active: true,
-          created_by: proposal.created_by,
-          semester: proposal.semester || 'Chưa xếp kỳ',
-          is_registration_open: participantCount > 0,
-          // Giới hạn khóa chọn lúc nộp kế hoạch → tự động áp vào sự kiện (rỗng = tất cả khóa)
-          allowed_cohorts: Array.isArray(propMetaInitial.allowed_cohorts) && propMetaInitial.allowed_cohorts.length > 0
-            ? propMetaInitial.allowed_cohorts
-            : null,
-        })
+        .insert(fullEventPayload)
         .select()
         .maybeSingle();
+
+      // Graceful fallback if migration 017 columns are not yet applied in DB
+      if (
+        createEventErr &&
+        (createEventErr.message?.includes('final_report') ||
+          createEventErr.message?.includes('attendance_finalized') ||
+          createEventErr.message?.includes('drive_folder'))
+      ) {
+        const retry = await supabase
+          .from('events')
+          .insert(baseEventPayload)
+          .select()
+          .maybeSingle();
+        newEvent = retry.data;
+        createEventErr = retry.error;
+      }
 
       if (createEventErr) {
         console.error('[approve] Failed to create event:', createEventErr);
@@ -270,15 +307,22 @@ export async function POST(
           }
         }
 
-        // Save departments, target scope, allowed LCĐs, and sessions into event meta store
+        // Save departments, target scope, allowed LCĐs, sessions, Drive folder, and official-attendance policy into event meta store
         await saveEventMeta(supabase, newEvent.event_id, {
           departments: (proposal as any).departments || [],
           target_scope: (proposal as any).target_scope || 'all',
+          organization_unit: proposal.organization_unit || undefined,
           allowed_lcds: Array.isArray(propMetaInitial.allowed_lcds) ? propMetaInitial.allowed_lcds : [],
           sessions: finalSessions,
           is_recruitment_open: volunteerCount > 0 || Boolean((proposal as any).departments && (proposal as any).departments.length > 0),
           max_participants: participantCount,
           max_volunteers: volunteerCount,
+          drive_folder_id: inheritedDriveFolderId,
+          drive_folder_url: inheritedDriveFolderUrl,
+          requires_final_report: attendancePolicy.requires_final_report,
+          final_report_status: attendancePolicy.final_report_status,
+          attendance_finalized: attendancePolicy.attendance_finalized,
+          attendance_finalized_at: attendancePolicy.attendance_finalized_at,
         });
 
         await supabase.from('event_roles').insert({

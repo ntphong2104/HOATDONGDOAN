@@ -379,3 +379,44 @@
   border: 1.5px dashed var(--border-strong);
   border-radius: 20px;
 }
+
+@media (max-width: 640px) {
+  .main {
+    padding: 1rem 0.85rem 5rem;
+  }
+
+  .headerRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .newBtn {
+    width: 100%;
+    justify-content: center;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+
+  .cardFooter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .actionBtnsRow {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  .approveBtn,
+  .rejectBtn {
+    flex: 1 1 auto;
+    justify-content: center;
+    white-space: nowrap;
+    min-height: 40px;
+    padding: 0.5rem 0.85rem;
+  }
+}

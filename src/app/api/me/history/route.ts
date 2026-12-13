@@ -3,6 +3,7 @@ import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
 import { extractMSSV } from '@/lib/utils/extract-mssv';
 import { enrichHistoryWithSessionCounts } from '@/lib/constants/event-meta-store';
+import { resolveEventPolicyMap } from '@/lib/utils/official-attendance';
 import { sanitizePostgrestValue } from '@/lib/security/sanitizer';
 
 export async function GET() {
@@ -60,7 +61,22 @@ export async function GET() {
       Array.from(historyMap.values())
     );
 
-    return NextResponse.json({ success: true, data: formattedHistory });
+    const policyMap = await resolveEventPolicyMap(
+      supabase,
+      formattedHistory.map((h: any) => String(h.event_id || ''))
+    );
+
+    const enrichedHistory = formattedHistory.map((h: any) => {
+      const policy = policyMap.get(String(h.event_id || ''));
+      return {
+        ...h,
+        attendance_finalized: policy ? policy.attendance_finalized : true,
+        requires_final_report: policy ? policy.requires_final_report : false,
+        final_report_status: policy ? policy.final_report_status : 'not_required',
+      };
+    });
+
+    return NextResponse.json({ success: true, data: enrichedHistory });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: 'Lỗi hệ thống, vui lòng thử lại', message: err.message }, { status: 500 });
   }

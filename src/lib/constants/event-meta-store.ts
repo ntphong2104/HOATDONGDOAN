@@ -59,6 +59,21 @@ export interface EventMeta {
   description?: string;
   /** Chế độ sinh viên tự hủy tham gia: 'before_2h' (trước 2 tiếng) | 'disabled' (không thể hủy) */
   cancellation_policy?: 'before_2h' | 'disabled';
+  /** Lưu kho Google Drive & Quy định Báo cáo tổng kết để chốt điểm danh chính thức */
+  drive_folder_id?: string | null;
+  drive_folder_url?: string | null;
+  requires_final_report?: boolean;
+  final_report_status?: 'not_required' | 'pending' | 'submitted' | 'approved' | 'rejected';
+  final_report_url?: string | null;
+  final_report_archived_url?: string | null;
+  final_report_archived_file_id?: string | null;
+  final_report_submitted_at?: string | null;
+  final_report_submitted_by?: string | null;
+  final_report_reviewed_at?: string | null;
+  final_report_reviewed_by?: string | null;
+  final_report_note?: string | null;
+  attendance_finalized?: boolean;
+  attendance_finalized_at?: string | null;
 }
 
 const META_DIR = path.join(process.cwd(), 'data');
@@ -117,6 +132,48 @@ export function mergeEventMeta(
       : {}),
     ...(dbMeta?.cancellation_policy !== undefined || fileMeta?.cancellation_policy !== undefined
       ? { cancellation_policy: dbMeta?.cancellation_policy ?? fileMeta?.cancellation_policy }
+      : {}),
+    ...(dbMeta?.drive_folder_id !== undefined || fileMeta?.drive_folder_id !== undefined
+      ? { drive_folder_id: dbMeta?.drive_folder_id ?? fileMeta?.drive_folder_id }
+      : {}),
+    ...(dbMeta?.drive_folder_url !== undefined || fileMeta?.drive_folder_url !== undefined
+      ? { drive_folder_url: dbMeta?.drive_folder_url ?? fileMeta?.drive_folder_url }
+      : {}),
+    ...(dbMeta?.requires_final_report !== undefined || fileMeta?.requires_final_report !== undefined
+      ? { requires_final_report: dbMeta?.requires_final_report ?? fileMeta?.requires_final_report }
+      : {}),
+    ...(dbMeta?.final_report_status !== undefined || fileMeta?.final_report_status !== undefined
+      ? { final_report_status: dbMeta?.final_report_status ?? fileMeta?.final_report_status }
+      : {}),
+    ...(dbMeta?.final_report_url !== undefined || fileMeta?.final_report_url !== undefined
+      ? { final_report_url: dbMeta?.final_report_url ?? fileMeta?.final_report_url }
+      : {}),
+    ...(dbMeta?.final_report_archived_url !== undefined || fileMeta?.final_report_archived_url !== undefined
+      ? { final_report_archived_url: dbMeta?.final_report_archived_url ?? fileMeta?.final_report_archived_url }
+      : {}),
+    ...(dbMeta?.final_report_archived_file_id !== undefined || fileMeta?.final_report_archived_file_id !== undefined
+      ? { final_report_archived_file_id: dbMeta?.final_report_archived_file_id ?? fileMeta?.final_report_archived_file_id }
+      : {}),
+    ...(dbMeta?.final_report_submitted_at !== undefined || fileMeta?.final_report_submitted_at !== undefined
+      ? { final_report_submitted_at: dbMeta?.final_report_submitted_at ?? fileMeta?.final_report_submitted_at }
+      : {}),
+    ...(dbMeta?.final_report_submitted_by !== undefined || fileMeta?.final_report_submitted_by !== undefined
+      ? { final_report_submitted_by: dbMeta?.final_report_submitted_by ?? fileMeta?.final_report_submitted_by }
+      : {}),
+    ...(dbMeta?.final_report_reviewed_at !== undefined || fileMeta?.final_report_reviewed_at !== undefined
+      ? { final_report_reviewed_at: dbMeta?.final_report_reviewed_at ?? fileMeta?.final_report_reviewed_at }
+      : {}),
+    ...(dbMeta?.final_report_reviewed_by !== undefined || fileMeta?.final_report_reviewed_by !== undefined
+      ? { final_report_reviewed_by: dbMeta?.final_report_reviewed_by ?? fileMeta?.final_report_reviewed_by }
+      : {}),
+    ...(dbMeta?.final_report_note !== undefined || fileMeta?.final_report_note !== undefined
+      ? { final_report_note: dbMeta?.final_report_note ?? fileMeta?.final_report_note }
+      : {}),
+    ...(dbMeta?.attendance_finalized !== undefined || fileMeta?.attendance_finalized !== undefined
+      ? { attendance_finalized: dbMeta?.attendance_finalized ?? fileMeta?.attendance_finalized }
+      : {}),
+    ...(dbMeta?.attendance_finalized_at !== undefined || fileMeta?.attendance_finalized_at !== undefined
+      ? { attendance_finalized_at: dbMeta?.attendance_finalized_at ?? fileMeta?.attendance_finalized_at }
       : {}),
   };
 }
@@ -603,6 +660,14 @@ export interface ProposalMeta {
   allowed_cohorts?: string[];
   /** Giới hạn Liên Chi Đoàn được đăng ký; [] / không có = Toàn Học viện */
   allowed_lcds?: string[];
+  /** Metadata lưu kho Google Drive */
+  drive_folder_id?: string | null;
+  drive_folder_url?: string | null;
+  archived_plan_url?: string | null;
+  archived_plan_file_id?: string | null;
+  drive_archive_status?: 'pending' | 'synced' | 'failed' | 'external' | 'none';
+  drive_archive_error?: string | null;
+  drive_archived_at?: string | null;
 }
 
 export async function getProposalMeta(supabase: any, proposalId: string): Promise<ProposalMeta> {

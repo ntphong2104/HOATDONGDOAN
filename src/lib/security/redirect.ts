@@ -92,6 +92,18 @@ export function getTrustedOrigin(req: Request): string {
     if (parsed && isAllowedProdHostname(parsed.hostname)) {
       return parsed.origin;
     }
+    // Allow genuine local `next start` (req.url itself is localhost AND no x-forwarded-host spoofing)
+    if (
+      parsed &&
+      isLocalHost &&
+      !req.headers.get('x-forwarded-host') &&
+      (req.url?.startsWith('http://localhost:') ||
+        req.url?.startsWith('http://127.0.0.1:') ||
+        req.url === 'http://localhost' ||
+        req.url === 'http://127.0.0.1')
+    ) {
+      return parsed.origin;
+    }
     return fallbackProdOrigin;
   }
 

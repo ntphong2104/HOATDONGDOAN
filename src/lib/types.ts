@@ -21,6 +21,9 @@ export interface User {
   created_at?: string;
 }
 
+export type DriveArchiveStatus = 'pending' | 'synced' | 'failed' | 'external' | 'none';
+export type FinalReportStatus = 'not_required' | 'pending' | 'submitted' | 'approved' | 'rejected';
+
 export interface Event {
   event_id: string;
   event_name: string;
@@ -44,6 +47,20 @@ export interface Event {
   sessions?: EventSession[];
   allowed_cohorts?: string[] | null;
   allowed_lcds?: string[] | null;
+  drive_folder_id?: string | null;
+  drive_folder_url?: string | null;
+  requires_final_report?: boolean;
+  final_report_status?: FinalReportStatus;
+  final_report_url?: string | null;
+  final_report_archived_url?: string | null;
+  final_report_archived_file_id?: string | null;
+  final_report_submitted_at?: string | null;
+  final_report_submitted_by?: string | null;
+  final_report_reviewed_at?: string | null;
+  final_report_reviewed_by?: string | null;
+  final_report_note?: string | null;
+  attendance_finalized?: boolean;
+  attendance_finalized_at?: string | null;
 }
 
 export interface EventSession {
@@ -272,6 +289,9 @@ export interface HistoryItem {
   session_ratio?: string;
   session_names?: string;
   sessions?: Array<{ session_id: string; session_name: string; checked_at?: string }>;
+  attendance_finalized?: boolean;
+  requires_final_report?: boolean;
+  final_report_status?: FinalReportStatus;
 }
 
 // ──── Event with count ────
@@ -338,6 +358,13 @@ export interface EventProposal {
   status: ProposalStatus;
   description?: string | null;
   plan_url?: string | null;
+  drive_folder_id?: string | null;
+  drive_folder_url?: string | null;
+  archived_plan_url?: string | null;
+  archived_plan_file_id?: string | null;
+  drive_archive_status?: DriveArchiveStatus;
+  drive_archive_error?: string | null;
+  drive_archived_at?: string | null;
   allowed_cohorts?: string[] | null;
   allowed_lcds?: string[] | null;
   sessions?: ProposalSessionItem[];

@@ -471,7 +471,7 @@ export default function ScannerPage() {
               className={`${styles.modeButton} ${scanMode === 'external' ? styles.modeButtonActive : ''}`}
             >
               <QrCodeIcon size={18} color={scanMode === 'external' ? '#2563eb' : '#64748b'} />
-              Máy Quét Ngoài (Tốc độ cao)
+              <span>Máy Quét Ngoài</span>
             </button>
           </div>
 

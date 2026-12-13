@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
 import { enrichHistoryWithSessionCounts } from '@/lib/constants/event-meta-store';
+import { resolveEventPolicyMap } from '@/lib/utils/official-attendance';
 import { resolveActorLcdScope } from '@/lib/utils/lcd-auth';
 import { resolveStudentLcd } from '@/lib/utils/lcd';
 import {
@@ -153,13 +154,28 @@ export async function GET(
       Array.from(historyMap.values())
     );
 
+    const policyMap = await resolveEventPolicyMap(
+      supabase,
+      formattedHistory.map((h: any) => String(h.event_id || ''))
+    );
+    const enrichedHistory = formattedHistory.map((h: any) => {
+      const policy = policyMap.get(String(h.event_id || ''));
+      return {
+        ...h,
+        attendance_finalized: policy ? policy.attendance_finalized : true,
+        final_report_status: policy ? policy.final_report_status : 'not_required',
+      };
+    });
+    const officialCount = enrichedHistory.filter((h: any) => h.attendance_finalized !== false).length;
+
     return NextResponse.json({
       success: true,
       data: {
         user: user || { mssv: cleanMssv, full_name: 'Chưa có thông tin', class_id: 'N/A' },
-        total_attended: formattedHistory.length,
+        total_attended: officialCount,
+        pending_final_report_count: enrichedHistory.length - officialCount,
         penalty: penalty || { missed_count: 0, is_blacklisted: false },
-        history: formattedHistory,
+        history: enrichedHistory,
       },
     });
   } catch (err: any) {

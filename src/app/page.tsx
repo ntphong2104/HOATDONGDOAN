@@ -5,6 +5,7 @@ import { getAuthContext, parseDemoCookie } from '@/lib/supabase/auth-helper';
 import { extractMSSV, isStudentPersonalAccount } from '@/lib/utils/extract-mssv';
 import { getUserProfileExtraWithFallback } from '@/lib/constants/user-profile-store';
 import { enrichHistoryWithSessionCounts, getEventMetaBatch } from '@/lib/constants/event-meta-store';
+import { resolveEventPolicyMap } from '@/lib/utils/official-attendance';
 import { getOfficeDutyConfig, getTodayVN } from '@/lib/utils/office-duty';
 import {
   shiftDateVN,
@@ -346,11 +347,24 @@ export default async function HomePage({
           });
         }
       });
-      history = await enrichHistoryWithSessionCounts(
+      const enrichedBase = await enrichHistoryWithSessionCounts(
         supabase,
         user.mssv,
         Array.from(historyMap.values())
       );
+      const historyPolicyMap = await resolveEventPolicyMap(
+        supabase,
+        enrichedBase.map((h) => String(h.event_id || ''))
+      );
+      history = enrichedBase.map((h) => {
+        const policy = historyPolicyMap.get(String(h.event_id || ''));
+        return {
+          ...h,
+          attendance_finalized: policy ? policy.attendance_finalized : true,
+          requires_final_report: policy ? policy.requires_final_report : false,
+          final_report_status: policy ? policy.final_report_status : 'not_required',
+        };
+      });
     }
 
     if (regData) {

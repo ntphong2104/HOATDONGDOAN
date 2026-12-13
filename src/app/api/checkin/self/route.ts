@@ -13,6 +13,7 @@ import {
 } from '@/lib/utils/event-logic';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
 import { getEventMeta, getSessionCheckIns, saveSessionCheckIn, checkinAtomic, getRegistrationExtras } from '@/lib/constants/event-meta-store';
+import { resolveEventAttendancePolicy } from '@/lib/utils/official-attendance';
 import { getUserProfileExtraWithFallback } from '@/lib/constants/user-profile-store';
 import { runWithConcurrency, QueueTimeoutError } from '@/lib/utils/concurrency-queue';
 import { getVietnamDateString } from '@/lib/utils/vn-date';
@@ -411,9 +412,14 @@ async function handleSelfCheckinPost(req: Request) {
       }, { status });
     }
 
+    const attendancePolicy = resolveEventAttendancePolicy(event, meta);
+    const pendingSuffix = attendancePolicy.attendance_finalized
+      ? ''
+      : ' (Tạm tính — sẽ chính thức tính sau khi đơn vị nộp và ĐTN xác nhận Báo cáo tổng kết)';
+
     return NextResponse.json({
       success: true,
-      message: `Điểm danh thành công: ${matchedSession.name}!`,
+      message: `Điểm danh thành công: ${matchedSession.name}!${pendingSuffix}`,
       data: {
         event_name: event.event_name,
         session_name: matchedSession.name,
@@ -421,6 +427,8 @@ async function handleSelfCheckinPost(req: Request) {
         full_name: studentUser?.full_name || mssv,
         class_id: studentUser?.class_id || '',
         checkin_time: new Date().toISOString(),
+        attendance_finalized: attendancePolicy.attendance_finalized,
+        final_report_status: attendancePolicy.final_report_status,
       },
     });
   } catch (err: any) {

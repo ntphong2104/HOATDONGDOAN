@@ -3,6 +3,7 @@ import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
 import { resolveActorLcdScope } from '@/lib/utils/lcd-auth';
 import { getGraduatedCohorts, isStudentGraduated } from '@/lib/utils/graduated-cohorts';
+import { resolveEventPolicyMap } from '@/lib/utils/official-attendance';
 import {
   getLcdByCode,
   normalizeLcdCode,
@@ -265,16 +266,28 @@ export async function GET(req: Request) {
       checkinPromises.push(fetchCheckinChunk(lcdMssvs.slice(i, i + CHUNK)));
     }
     const checkinChunks = await Promise.all(checkinPromises);
+    const allEventIdsInLcd: string[] = [];
+    for (const chunkRows of checkinChunks) {
+      for (const row of chunkRows) {
+        if (row.event_id) allEventIdsInLcd.push(String(row.event_id));
+      }
+    }
+    const policyMap = await resolveEventPolicyMap(supabase, allEventIdsInLcd);
+
     for (const chunkRows of checkinChunks) {
       for (const row of chunkRows) {
         const m = String(row.mssv || '').trim().toUpperCase();
-        if (!m) continue;
+        const evId = String(row.event_id || '');
+        if (!m || !evId) continue;
+        // Chỉ cộng vào tổng hoạt động đoàn viên các sự kiện đã chốt điểm danh chính thức
+        const policy = policyMap.get(evId);
+        if (policy && !policy.attendance_finalized) continue;
         let set = attendedEventsByMssv.get(m);
         if (!set) {
           set = new Set<string>();
           attendedEventsByMssv.set(m, set);
         }
-        set.add(String(row.event_id));
+        set.add(evId);
       }
     }
 

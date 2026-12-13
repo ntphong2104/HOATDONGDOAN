@@ -444,12 +444,13 @@ export default function ProposalDetailPage({
                 {proposal.title}
               </h1>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem 1rem', flexWrap: 'wrap', color: 'var(--text-muted)', fontSize: '0.875rem', minWidth: 0 }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', minWidth: 0, maxWidth: '100%' }}>
                   <UserIcon size={15} color="var(--text-muted)" />
-                  <span>Người nộp: <strong style={{ color: 'var(--text-primary)' }}>{proposal.created_by}</strong></span>
+                  <span style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    Người nộp: <strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{proposal.created_by}</strong>
+                  </span>
                 </div>
-                <span>•</span>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                   <CalendarIcon size={15} color="var(--text-muted)" />
                   <span>Ngày nộp: <strong style={{ color: 'var(--text-primary)' }}>{new Date(proposal.created_at).toLocaleDateString('vi-VN')}</strong></span>
@@ -1287,29 +1288,57 @@ export default function ProposalDetailPage({
                 </h3>
               </div>
 
-              {isSafeExternalUrl(proposal.plan_url) && (
-                <a
-                  href={proposal.plan_url!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    padding: '0.55rem 1.15rem',
-                    background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                    color: '#ffffff',
-                    borderRadius: '10px',
-                    fontWeight: 700,
-                    fontSize: '0.875rem',
-                    textDecoration: 'none',
-                    boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
-                    transition: 'transform 0.15s ease',
-                  }}
-                >
-                  <FileTextIcon size={16} color="#ffffff" />
-                  <span>Xem File Kế Hoạch Chi Tiết ↗</span>
-                </a>
+              {isSafeExternalUrl(proposal.archived_plan_url || proposal.plan_url) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <a
+                    href={(proposal.archived_plan_url || proposal.plan_url)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      padding: '0.55rem 1.15rem',
+                      background: proposal.archived_plan_url
+                        ? 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)'
+                        : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                      color: '#ffffff',
+                      borderRadius: '10px',
+                      fontWeight: 700,
+                      fontSize: '0.875rem',
+                      textDecoration: 'none',
+                      boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
+                      transition: 'transform 0.15s ease',
+                    }}
+                  >
+                    <FileTextIcon size={16} color="#ffffff" />
+                    <span>
+                      {proposal.archived_plan_url
+                        ? 'Xem Kế Hoạch (Kho Drive ĐTN) ↗'
+                        : 'Xem File Kế Hoạch Chi Tiết ↗'}
+                    </span>
+                  </a>
+                  {isSafeExternalUrl(proposal.drive_folder_url) && (
+                    <a
+                      href={proposal.drive_folder_url!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        padding: '0.5rem 0.9rem',
+                        borderRadius: '10px',
+                        border: '1px solid var(--border-strong)',
+                        fontWeight: 600,
+                        fontSize: '0.8rem',
+                        textDecoration: 'none',
+                        color: 'var(--text-body)',
+                      }}
+                    >
+                      Thư mục Drive dự án ↗
+                    </a>
+                  )}
+                </div>
               )}
             </div>
 

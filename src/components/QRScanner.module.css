@@ -129,6 +129,21 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
+@media (max-width: 640px) {
+  .topGuidance {
+    top: 3.1rem;
+    left: 0.75rem;
+    right: 0.75rem;
+  }
+  .brandStrip {
+    display: none;
+  }
+  .reticleBox {
+    width: 210px;
+    height: 210px;
+  }
+}
+
 .brandDot {
   opacity: 0.4;
 }

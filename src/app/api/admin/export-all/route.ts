@@ -1,6 +1,7 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
 import { sanitizeSpreadsheetCell } from '@/lib/security/redirect';
+import { resolveEventPolicyMap } from '@/lib/utils/official-attendance';
 import { NextResponse } from 'next/server';
 
 export async function GET() {
@@ -22,7 +23,7 @@ export async function GET() {
     while (offset < 50_000) {
       const { data, error } = await supabase
         .from('check_ins')
-        .select('mssv, participate_role, checked_by, created_at, users(full_name, class_id), events(event_name, semester)')
+        .select('event_id, mssv, participate_role, checked_by, created_at, users(full_name, class_id), events(event_name, semester)')
         .order('created_at', { ascending: false })
         .range(offset, offset + pageSize - 1);
 
@@ -32,17 +33,32 @@ export async function GET() {
       offset += pageSize;
     }
 
-    const rows = allCheckins.map((c: Record<string, unknown>, i: number) => ({
-      stt: i + 1,
-      mssv: sanitizeSpreadsheetCell(c.mssv),
-      full_name: sanitizeSpreadsheetCell((c.users as Record<string, string>)?.full_name || ''),
-      class_id: sanitizeSpreadsheetCell((c.users as Record<string, string>)?.class_id || ''),
-      event_name: sanitizeSpreadsheetCell((c.events as Record<string, string>)?.event_name || ''),
-      semester: sanitizeSpreadsheetCell((c.events as Record<string, string>)?.semester || ''),
-      participate_role: sanitizeSpreadsheetCell(c.participate_role),
-      checked_by: sanitizeSpreadsheetCell(c.checked_by),
-      checkin_time: c.created_at,
-    }));
+    const policyMap = await resolveEventPolicyMap(
+      supabase,
+      allCheckins.map((c: any) => String(c.event_id || ''))
+    );
+
+    const filteredCheckins = allCheckins.filter((c: any) => {
+      const policy = policyMap.get(String(c.event_id || ''));
+      return !policy || policy.attendance_finalized;
+    });
+
+    const rows = filteredCheckins.map((c: Record<string, unknown>, i: number) => {
+      const policy = policyMap.get(String(c.event_id || ''));
+      const isOfficial = !policy || policy.attendance_finalized;
+      return {
+        stt: i + 1,
+        mssv: sanitizeSpreadsheetCell(c.mssv),
+        full_name: sanitizeSpreadsheetCell((c.users as Record<string, string>)?.full_name || ''),
+        class_id: sanitizeSpreadsheetCell((c.users as Record<string, string>)?.class_id || ''),
+        event_name: sanitizeSpreadsheetCell((c.events as Record<string, string>)?.event_name || ''),
+        semester: sanitizeSpreadsheetCell((c.events as Record<string, string>)?.semester || ''),
+        participate_role: sanitizeSpreadsheetCell(c.participate_role),
+        attendance_status: isOfficial ? 'Chính thức' : 'Chờ xác nhận BCTK',
+        checked_by: sanitizeSpreadsheetCell(c.checked_by),
+        checkin_time: c.created_at,
+      };
+    });
 
     return NextResponse.json({ success: true, data: rows });
   } catch {

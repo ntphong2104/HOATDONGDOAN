@@ -11,6 +11,7 @@ import DataTable from '@/components/DataTable';
 import DynamicEventQRModal from '@/components/DynamicEventQRModal';
 import EventBulkImportModal from '@/components/EventBulkImportModal';
 import EventPushNotifyButton from '@/components/EventPushNotifyButton';
+import EventFinalReportPanel from '@/components/EventFinalReportPanel';
 import {
   UsersIcon,
   CheckCircleIcon,
@@ -2161,6 +2162,20 @@ export default function EventDetailPage({ params }: { params?: any }) {
             initialSessionId={projectorSessionId}
             isOpen={showDynamicQR}
             onClose={() => setShowDynamicQR(false)}
+          />
+        )}
+
+        {event && (
+          <EventFinalReportPanel
+            event={event}
+            canReview={Boolean(
+              currentUser?.isSuperAdmin ||
+                currentUser?.tier === 'super_admin' ||
+                currentUser?.tier === 'youth_union'
+            )}
+            onUpdated={(updatedFields) => {
+              setEvent((prev) => (prev ? { ...prev, ...updatedFields } : prev));
+            }}
           />
         )}
 

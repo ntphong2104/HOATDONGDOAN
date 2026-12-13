@@ -26,6 +26,7 @@ import {
   classifyEventForRanking,
   type ResolvedRankingEventOrigin,
 } from '@/lib/utils/ranking-scope';
+import { isEventAttendanceOfficial } from '@/lib/utils/official-attendance';
 import { fetchAllRows } from '@/lib/supabase/pagination';
 import type {
   AcademicSemester,
@@ -267,12 +268,23 @@ async function computeSemesterRanking(
     return false;
   });
 
-  const eventIds = semesterEvents.map((ev: any) => String(ev.event_id));
-  const eventIdSet = new Set(eventIds);
+  const rawSemesterEventIds = semesterEvents.map((ev: any) => String(ev.event_id));
 
-  // Nạp metadata sự kiện theo lô để nhận diện chính xác Sự kiện Hỗ trợ / Phát động (is_support_event) và đơn vị
+  // Nạp metadata sự kiện theo lô để nhận diện chính xác Sự kiện Hỗ trợ / Phát động (is_support_event),
+  // đơn vị tổ chức và trạng thái chốt Báo cáo tổng kết (attendance_finalized)
   const eventMetaMap =
-    eventIds.length > 0 ? await getEventMetaBatch(supabase, eventIds).catch(() => ({})) : {};
+    rawSemesterEventIds.length > 0
+      ? await getEventMetaBatch(supabase, rawSemesterEventIds).catch(() => ({}))
+      : {};
+
+  // Chỉ tính vào BXH các sự kiện đã chính thức tính điểm danh:
+  // - Sự kiện ĐTN (miễn BCTK) -> tính ngay
+  // - Sự kiện đơn vị khác -> chỉ tính sau khi nộp BCTK & ĐTN bấm xác nhận
+  const officialSemesterEvents = semesterEvents.filter((ev: any) =>
+    isEventAttendanceOfficial(ev, (eventMetaMap as Record<string, any>)[String(ev.event_id)])
+  );
+  const eventIds = officialSemesterEvents.map((ev: any) => String(ev.event_id));
+  const eventIdSet = new Set(eventIds);
 
   // Ánh xạ event_id -> đơn vị tổ chức & phân hệ xét thi đua ('school' vs 'other')
   const unitInfoByEventId = new Map<string, ResolvedRankingEventOrigin>();
@@ -316,7 +328,7 @@ async function computeSemesterRanking(
   let officialSchoolEventsCount = 0;
   let otherEventsCount = 0;
 
-  for (const ev of semesterEvents) {
+  for (const ev of officialSemesterEvents) {
     const evId = String(ev.event_id);
     const meta = (eventMetaMap as Record<string, any>)[evId];
     const origin = classifyEventForRanking({

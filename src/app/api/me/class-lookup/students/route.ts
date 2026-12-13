@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
 import { sanitizePostgrestValue } from '@/lib/security/sanitizer';
+import { resolveEventPolicyMap } from '@/lib/utils/official-attendance';
 import { fetchAllRows, chunkArray } from '@/lib/supabase/pagination';
 
 export async function GET(request: Request) {
@@ -74,10 +75,18 @@ export async function GET(request: Request) {
         if (chunkCheckIns) allCheckIns.push(...chunkCheckIns);
       }
 
+      const policyMap = await resolveEventPolicyMap(
+        adminSupabase,
+        allCheckIns.map((ci: any) => String(ci.event_id || ''))
+      );
+
       for (const ci of allCheckIns) {
         const m = String(ci.mssv || '').trim().toUpperCase();
         const evId = String(ci.event_id || '');
         if (!m || !evId) continue;
+        // Chỉ tính các sự kiện đã chính thức chốt điểm danh (ĐTN hoặc đã duyệt BCTK)
+        const policy = policyMap.get(evId);
+        if (policy && !policy.attendance_finalized) continue;
         if (!attendedEventsByMssv[m]) attendedEventsByMssv[m] = new Map();
         if (!attendedEventsByMssv[m].has(evId)) {
           const evObj = Array.isArray(ci.events) ? ci.events[0] : ci.events;

@@ -10,6 +10,11 @@ import {
 import { getVietnamDateString } from '@/lib/utils/vn-date';
 import { normalizeAllowedCohorts } from '@/lib/utils/cohort';
 import { fetchAllRows, chunkArray } from '@/lib/supabase/pagination';
+import { saveEventMeta } from '@/lib/constants/event-meta-store';
+import {
+  buildInitialAttendancePolicy,
+  resolveEventAttendancePolicy,
+} from '@/lib/utils/official-attendance';
 
 export async function GET() {
   const auth = await getAuthContext();
@@ -127,8 +132,11 @@ export async function GET() {
       sessions,
     });
     const isPast = isEventPastDeadline({ ...ev, sessions, end_date: endDate });
+    const attendancePolicy = resolveEventAttendancePolicy(ev, meta);
     return {
       ...ev,
+      ...attendancePolicy,
+      organization_unit: meta.organization_unit || null,
       sessions,
       end_date: endDate,
       location: resolvedLocation,
@@ -173,25 +181,58 @@ export async function POST(req: Request) {
   const isAutoApproved = auth.isSuperAdmin;
   const initialStatus = isAutoApproved ? 'active' : 'pending';
   const initialIsActive = isAutoApproved;
+  const attendancePolicy = buildInitialAttendancePolicy({
+    creatorEmail: auth.email,
+  });
 
-  const { data, error } = await supabase
+  const baseInsert: Record<string, any> = {
+    event_name: event_name.trim(),
+    event_date: event_date || todayStr,
+    start_time: start_time || '07:00:00',
+    end_time: end_time || '22:00:00',
+    semester: semester || 'Chưa xếp kỳ',
+    is_active: initialIsActive,
+    status: initialStatus,
+    created_by: auth.email,
+    allowed_cohorts: (() => {
+      const normalized = normalizeAllowedCohorts(allowed_cohorts);
+      return normalized.length > 0 ? normalized : null;
+    })(),
+  };
+
+  let { data, error } = await supabase
     .from('events')
     .insert({
-      event_name: event_name.trim(),
-      event_date: event_date || todayStr,
-      start_time: start_time || '07:00:00',
-      end_time: end_time || '22:00:00',
-      semester: semester || 'Chưa xếp kỳ',
-      is_active: initialIsActive,
-      status: initialStatus,
-      created_by: auth.email,
-      allowed_cohorts: (() => {
-        const normalized = normalizeAllowedCohorts(allowed_cohorts);
-        return normalized.length > 0 ? normalized : null;
-      })(),
+      ...baseInsert,
+      requires_final_report: attendancePolicy.requires_final_report,
+      final_report_status: attendancePolicy.final_report_status,
+      attendance_finalized: attendancePolicy.attendance_finalized,
+      attendance_finalized_at: attendancePolicy.attendance_finalized_at,
     })
     .select()
     .single();
+
+  if (
+    error &&
+    (error.message?.includes('final_report') || error.message?.includes('attendance_finalized'))
+  ) {
+    const retry = await supabase
+      .from('events')
+      .insert(baseInsert)
+      .select()
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (!error && data?.event_id) {
+    await saveEventMeta(supabase, data.event_id, {
+      requires_final_report: attendancePolicy.requires_final_report,
+      final_report_status: attendancePolicy.final_report_status,
+      attendance_finalized: attendancePolicy.attendance_finalized,
+      attendance_finalized_at: attendancePolicy.attendance_finalized_at,
+    }).catch(() => {});
+  }
 
   if (error) {
     console.error('Supabase create event error:', error);

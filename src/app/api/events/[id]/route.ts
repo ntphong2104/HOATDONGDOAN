@@ -17,6 +17,7 @@ import {
   invalidateEventCache,
   type EventMeta,
 } from '@/lib/constants/event-meta-store';
+import { resolveEventAttendancePolicy } from '@/lib/utils/official-attendance';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -84,8 +85,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     sessions,
   });
 
+  const attendancePolicy = resolveEventAttendancePolicy(data, meta);
   const enriched = {
     ...data,
+    ...attendancePolicy,
     end_date: endDate,
     location: resolvedLocation,
     room_name: resolvedLocation,

@@ -174,8 +174,19 @@ export default function StudentDashboardClient({
     [registeredEvents, checkedInEventIdSet]
   );
 
+  const officialHistoryCount = useMemo(
+    () => history.filter((h) => h.attendance_finalized !== false).length,
+    [history]
+  );
+  const pendingFinalReportCount = history.length - officialHistoryCount;
+
   const volunteerOrOrganizerCount = useMemo(
-    () => history.filter((h) => h.participate_role === 'volunteer' || h.participate_role === 'organizer').length,
+    () =>
+      history.filter(
+        (h) =>
+          h.attendance_finalized !== false &&
+          (h.participate_role === 'volunteer' || h.participate_role === 'organizer')
+      ).length,
     [history]
   );
 
@@ -555,7 +566,7 @@ export default function StudentDashboardClient({
           {/* Compact 3-Stat Summary Card (balances Left Column with Timetable) */}
           <div className={styles.sideStatsCard}>
             <Link href="/?view=student&tab=history" className={styles.sideStatItem}>
-              <span className={styles.sideStatValue}>{history.length}</span>
+              <span className={styles.sideStatValue}>{officialHistoryCount}</span>
               <span className={styles.sideStatLabel}>Hoạt động ĐRL</span>
             </Link>
 
@@ -657,7 +668,37 @@ export default function StudentDashboardClient({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <span className={styles.eventName} style={{ fontSize: '0.9rem' }}>{item.event_name}</span>
-                      <RoleBadge role={item.participate_role} />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        {item.attendance_finalized === false ? (
+                          <span
+                            title="Điểm danh tạm tính — đang chờ đơn vị nộp và ĐTN xác nhận Báo cáo tổng kết"
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              padding: '0.15rem 0.45rem',
+                              borderRadius: '999px',
+                              background: '#fef3c7',
+                              color: '#92400e',
+                            }}
+                          >
+                            Chờ BCTK
+                          </span>
+                        ) : (
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              padding: '0.15rem 0.45rem',
+                              borderRadius: '999px',
+                              background: '#dcfce7',
+                              color: '#166534',
+                            }}
+                          >
+                            Chính thức
+                          </span>
+                        )}
+                        <RoleBadge role={item.participate_role} />
+                      </div>
                     </div>
                     <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <ClockIcon size={13} />
@@ -685,7 +726,10 @@ export default function StudentDashboardClient({
               {activeSection === 'history' ? (
                 <>
                   <CheckCircleIcon size={20} color="var(--text-brand)" />
-                  <span>Lịch sử điểm danh minh chứng ĐRL ({history.length})</span>
+                  <span>
+                    Lịch sử điểm danh minh chứng ĐRL ({officialHistoryCount} chính thức
+                    {pendingFinalReportCount > 0 ? ` • ${pendingFinalReportCount} chờ BCTK` : ''})
+                  </span>
                 </>
               ) : activeSection === 'registered' ? (
                 <>
@@ -853,6 +897,40 @@ export default function StudentDashboardClient({
                           </div>
                           <div className={styles.historyDetails}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              {item.attendance_finalized === false ? (
+                                <span
+                                  title="Điểm danh tạm tính — chỉ tính chính thức vào ĐRL & BXH sau khi đơn vị nộp và ĐTN xác nhận Báo cáo tổng kết"
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    fontSize: '0.72rem',
+                                    fontWeight: 700,
+                                    padding: '0.2rem 0.55rem',
+                                    borderRadius: '999px',
+                                    background: '#fef3c7',
+                                    color: '#92400e',
+                                    border: '1px solid #fcd34d',
+                                  }}
+                                >
+                                  ⏳ Tạm tính (Chờ BCTK)
+                                </span>
+                              ) : (
+                                <span
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    fontSize: '0.72rem',
+                                    fontWeight: 700,
+                                    padding: '0.2rem 0.55rem',
+                                    borderRadius: '999px',
+                                    background: '#dcfce7',
+                                    color: '#166534',
+                                    border: '1px solid #86efac',
+                                  }}
+                                >
+                                  ✓ Chính thức
+                                </span>
+                              )}
                               <RoleBadge role={item.participate_role} />
                               <span
                                 title={`Đã điểm danh ${sessionCount} trên tổng số ${totalSessions} buổi của chương trình`}
