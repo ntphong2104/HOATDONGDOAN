@@ -29,7 +29,7 @@ interface BackfillStatusResponse {
 
 export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void }) {
   const [statusData, setStatusData] = useState<BackfillStatusResponse | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [progressMsg, setProgressMsg] = useState<string | null>(null);
@@ -115,7 +115,23 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
     }
   };
 
-  if (!statusData && loading) return null;
+  if (!statusData && loading) {
+    return (
+      <div
+        style={{
+          border: '1px solid var(--border-color, #e2e8f0)',
+          borderRadius: 12,
+          padding: '12px 16px',
+          marginBottom: 16,
+          background: 'var(--bg-card, #ffffff)',
+          fontSize: 13,
+          color: 'var(--text-secondary, #64748b)',
+        }}
+      >
+        Đang kiểm tra trạng thái Kho lưu trữ Google Drive Đoàn Trường...
+      </div>
+    );
+  }
   if (!statusData) return null;
 
   const { summary, configured, archiveOwnerEmail, failedItems } = statusData;

@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
 import { checkRateLimit } from '@/lib/security/rate-limiter';
-import { fetchAllRows } from '@/lib/supabase/pagination';
-import { getProposalMeta, saveProposalMeta, saveEventMeta } from '@/lib/constants/event-meta-store';
+import { fetchAllRows, chunkArray } from '@/lib/supabase/pagination';
+import { saveProposalMeta, saveEventMeta } from '@/lib/constants/event-meta-store';
 import {
   archiveDriveUrlToProjectFolder,
 } from '@/lib/google-drive/archive';
@@ -39,6 +39,28 @@ export async function GET() {
       .order('created_at', { ascending: false })
   );
 
+  // Batch-fetch all proposal_meta_* in parallel chunks instead of N+1 queries
+  const propMetaMap: Record<string, any> = {};
+  const propIds = (proposals || []).map((p: any) => p.id).filter(Boolean);
+  if (propIds.length > 0) {
+    try {
+      await Promise.all(
+        chunkArray(propIds.map((id: string) => `proposal_meta_${id}`), 100).map(async (keys) => {
+          const { data: metaRows } = await supabase
+            .from('system_settings')
+            .select('key, value')
+            .in('key', keys);
+          for (const row of metaRows || []) {
+            const pid = String(row.key || '').replace('proposal_meta_', '');
+            try {
+              propMetaMap[pid] = typeof row.value === 'string' ? JSON.parse(row.value) : row.value;
+            } catch {}
+          }
+        })
+      );
+    } catch {}
+  }
+
   let totalWithPlan = 0;
   let synced = 0;
   let pending = 0;
@@ -54,7 +76,7 @@ export async function GET() {
   }> = [];
 
   for (const prop of proposals || []) {
-    const meta = await getProposalMeta(supabase, prop.id);
+    const meta = propMetaMap[prop.id] || {};
     const planUrl = String(prop.plan_url || meta?.plan_url || '').trim();
     if (!planUrl) continue;
     totalWithPlan += 1;
@@ -157,9 +179,30 @@ export async function POST(req: Request) {
     return q;
   });
 
+  const postMetaMap: Record<string, any> = {};
+  const postPropIds = (proposals || []).map((p: any) => p.id).filter(Boolean);
+  if (postPropIds.length > 0) {
+    try {
+      await Promise.all(
+        chunkArray(postPropIds.map((id: string) => `proposal_meta_${id}`), 100).map(async (keys) => {
+          const { data: metaRows } = await supabase
+            .from('system_settings')
+            .select('key, value')
+            .in('key', keys);
+          for (const row of metaRows || []) {
+            const pid = String(row.key || '').replace('proposal_meta_', '');
+            try {
+              postMetaMap[pid] = typeof row.value === 'string' ? JSON.parse(row.value) : row.value;
+            } catch {}
+          }
+        })
+      );
+    } catch {}
+  }
+
   const candidates: Array<{ prop: any; meta: any; planUrl: string }> = [];
   for (const prop of proposals || []) {
-    const meta = await getProposalMeta(supabase, prop.id);
+    const meta = postMetaMap[prop.id] || {};
     const planUrl = String(prop.plan_url || meta?.plan_url || '').trim();
     if (!planUrl) continue;
 
