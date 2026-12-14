@@ -464,9 +464,9 @@ export default function ProposalsListPage() {
                         }}
                         className={styles.metaChip}
                         style={{
-                          background: item.archived_plan_url ? '#dcfce7' : 'var(--tint-blue-bg)',
-                          color: item.archived_plan_url ? '#166534' : 'var(--text-brand)',
-                          border: `1px solid ${item.archived_plan_url ? '#86efac' : 'var(--tint-blue-border)'}`,
+                          background: item.archived_plan_url ? 'var(--tint-green-bg)' : 'var(--tint-blue-bg)',
+                          color: item.archived_plan_url ? 'var(--status-green-text)' : 'var(--text-brand)',
+                          border: `1px solid ${item.archived_plan_url ? 'var(--tint-green-border)' : 'var(--tint-blue-border)'}`,
                           fontWeight: 700,
                           cursor: 'pointer',
                         }}

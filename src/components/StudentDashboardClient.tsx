@@ -677,8 +677,9 @@ export default function StudentDashboardClient({
                               fontWeight: 700,
                               padding: '0.15rem 0.45rem',
                               borderRadius: '999px',
-                              background: '#fef3c7',
-                              color: '#92400e',
+                              background: 'var(--tint-amber-bg)',
+                              color: 'var(--status-amber-text)',
+                              border: '1px solid var(--tint-amber-border)',
                             }}
                           >
                             Chờ BCTK
@@ -690,8 +691,9 @@ export default function StudentDashboardClient({
                               fontWeight: 700,
                               padding: '0.15rem 0.45rem',
                               borderRadius: '999px',
-                              background: '#dcfce7',
-                              color: '#166534',
+                              background: 'var(--tint-green-bg)',
+                              color: 'var(--status-green-text)',
+                              border: '1px solid var(--tint-green-border)',
                             }}
                           >
                             Chính thức
@@ -907,9 +909,9 @@ export default function StudentDashboardClient({
                                     fontWeight: 700,
                                     padding: '0.2rem 0.55rem',
                                     borderRadius: '999px',
-                                    background: '#fef3c7',
-                                    color: '#92400e',
-                                    border: '1px solid #fcd34d',
+                                    background: 'var(--tint-amber-bg)',
+                                    color: 'var(--status-amber-text)',
+                                    border: '1px solid var(--tint-amber-border)',
                                   }}
                                 >
                                   ⏳ Tạm tính (Chờ BCTK)
@@ -923,9 +925,9 @@ export default function StudentDashboardClient({
                                     fontWeight: 700,
                                     padding: '0.2rem 0.55rem',
                                     borderRadius: '999px',
-                                    background: '#dcfce7',
-                                    color: '#166534',
-                                    border: '1px solid #86efac',
+                                    background: 'var(--tint-green-bg)',
+                                    color: 'var(--status-green-text)',
+                                    border: '1px solid var(--tint-green-border)',
                                   }}
                                 >
                                   ✓ Chính thức

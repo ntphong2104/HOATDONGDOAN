@@ -1550,10 +1550,10 @@ export default function NewProposalPage() {
                     style={{
                       padding: '0.6rem 0.85rem',
                       borderRadius: '8px',
-                      background: '#fef2f2',
-                      border: '1px solid #fecaca',
+                      background: 'var(--tint-red-bg)',
+                      border: '1px solid var(--tint-red-border)',
                       fontSize: '0.8rem',
-                      color: '#b91c1c',
+                      color: 'var(--status-red-text)',
                       fontWeight: 600,
                     }}
                   >

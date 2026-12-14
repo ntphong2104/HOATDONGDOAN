@@ -119,28 +119,37 @@ export default function EventFinalReportPanel({
   };
 
   const badgeBg = isOfficial
-    ? '#dcfce7'
+    ? 'var(--tint-green-bg)'
     : status === 'submitted'
-    ? '#dbeafe'
+    ? 'var(--tint-blue-bg)'
     : status === 'rejected'
-    ? '#fee2e2'
-    : '#fef3c7';
+    ? 'var(--tint-red-bg)'
+    : 'var(--tint-amber-bg)';
   const badgeColor = isOfficial
-    ? '#166534'
+    ? 'var(--status-green-text)'
     : status === 'submitted'
-    ? '#1e40af'
+    ? 'var(--text-brand)'
     : status === 'rejected'
-    ? '#991b1b'
-    : '#92400e';
+    ? 'var(--status-red-text)'
+    : 'var(--status-amber-text)';
+  const badgeBorder = isOfficial
+    ? 'var(--tint-green-border)'
+    : status === 'submitted'
+    ? 'var(--tint-blue-border)'
+    : status === 'rejected'
+    ? 'var(--tint-red-border)'
+    : 'var(--tint-amber-border)';
 
   return (
     <div
       style={{
-        border: `1px solid ${isOfficial ? '#86efac' : '#fcd34d'}`,
-        borderRadius: 12,
+        border: `1px solid ${isOfficial ? 'var(--tint-green-border)' : 'var(--tint-amber-border)'}`,
+        borderRadius: 14,
         padding: '14px 16px',
         marginBottom: 16,
-        background: isOfficial ? 'rgba(220, 252, 231, 0.25)' : 'rgba(254, 243, 199, 0.25)',
+        background: 'var(--bg-surface)',
+        color: 'var(--text-primary)',
+        boxShadow: 'var(--card-shadow)',
       }}
     >
       <div
@@ -153,7 +162,7 @@ export default function EventFinalReportPanel({
         }}
       >
         <div>
-          <div style={{ fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span>Báo cáo tổng kết & Chốt điểm danh chính thức</span>
             <span
               style={{
@@ -163,13 +172,14 @@ export default function EventFinalReportPanel({
                 borderRadius: 999,
                 background: badgeBg,
                 color: badgeColor,
+                border: `1px solid ${badgeBorder}`,
               }}
             >
               {getFinalReportStatusLabel(status)}
             </span>
           </div>
           {!isOfficial && (
-            <div style={{ fontSize: 12, color: '#92400e', marginTop: 4 }}>
+            <div style={{ fontSize: 12.5, color: 'var(--status-amber-text)', marginTop: 5 }}>
               Điểm danh tại sự kiện này đang ở trạng thái <strong>tạm tính</strong>. Toàn bộ sinh viên sẽ chỉ được
               tính chính thức vào lịch sử & BXH sau khi đơn vị nộp link Google Drive Báo cáo tổng kết và{' '}
               <strong>Đoàn TN bấm Xác nhận</strong>.
@@ -184,12 +194,12 @@ export default function EventFinalReportPanel({
               target="_blank"
               rel="noopener noreferrer"
               style={{
-                padding: '6px 11px',
+                padding: '7px 12px',
                 borderRadius: 8,
-                background: '#1d4ed8',
-                color: '#fff',
+                background: '#2563eb',
+                color: '#ffffff',
                 fontSize: 12,
-                fontWeight: 600,
+                fontWeight: 700,
                 textDecoration: 'none',
               }}
             >
@@ -202,11 +212,11 @@ export default function EventFinalReportPanel({
               target="_blank"
               rel="noopener noreferrer"
               style={{
-                padding: '6px 11px',
+                padding: '7px 12px',
                 borderRadius: 8,
-                border: '1px solid #cbd5e1',
-                background: '#fff',
-                color: '#1e293b',
+                border: '1px solid var(--border-strong)',
+                background: 'var(--bg-subtle)',
+                color: 'var(--text-primary)',
                 fontSize: 12,
                 fontWeight: 600,
                 textDecoration: 'none',
@@ -224,8 +234,9 @@ export default function EventFinalReportPanel({
             marginTop: 8,
             padding: '8px 10px',
             borderRadius: 8,
-            background: status === 'rejected' ? '#fef2f2' : '#f8fafc',
-            color: status === 'rejected' ? '#991b1b' : '#334155',
+            background: status === 'rejected' ? 'var(--tint-red-bg)' : 'var(--bg-subtle)',
+            color: status === 'rejected' ? 'var(--status-red-text)' : 'var(--text-body)',
+            border: `1px solid ${status === 'rejected' ? 'var(--tint-red-border)' : 'var(--border-color)'}`,
             fontSize: 12,
           }}
         >
@@ -245,9 +256,11 @@ export default function EventFinalReportPanel({
               required
               style={{
                 flex: '1 1 280px',
-                padding: '8px 10px',
+                padding: '8px 11px',
                 borderRadius: 8,
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--border-strong)',
+                background: 'var(--bg-subtle)',
+                color: 'var(--text-primary)',
                 fontSize: 13,
               }}
             />
@@ -258,9 +271,11 @@ export default function EventFinalReportPanel({
               placeholder="Ghi chú thêm (tùy chọn)"
               style={{
                 flex: '0 1 200px',
-                padding: '8px 10px',
+                padding: '8px 11px',
                 borderRadius: 8,
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--border-strong)',
+                background: 'var(--bg-subtle)',
+                color: 'var(--text-primary)',
                 fontSize: 13,
               }}
             />
@@ -272,9 +287,9 @@ export default function EventFinalReportPanel({
                 borderRadius: 8,
                 border: 'none',
                 background: '#0f766e',
-                color: '#fff',
+                color: '#ffffff',
                 fontSize: 13,
-                fontWeight: 600,
+                fontWeight: 700,
                 cursor: submitting ? 'wait' : 'pointer',
               }}
             >
@@ -285,7 +300,7 @@ export default function EventFinalReportPanel({
                 : 'Nộp Báo cáo tổng kết'}
             </button>
           </div>
-          <div style={{ fontSize: 11, color: '#64748b' }}>
+          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
             Chỉ chấp nhận link Google Drive (drive.google.com / docs.google.com) đã bật quyền &quot;Bất kỳ ai có đường liên kết đều có thể xem&quot; hoặc chia sẻ quyền Xem cho kho Drive Đoàn TN.
           </div>
         </form>
@@ -297,7 +312,7 @@ export default function EventFinalReportPanel({
           style={{
             marginTop: 12,
             paddingTop: 10,
-            borderTop: '1px dashed #cbd5e1',
+            borderTop: '1px dashed var(--border-strong)',
             display: 'flex',
             flexDirection: 'column',
             gap: 8,
@@ -313,7 +328,7 @@ export default function EventFinalReportPanel({
                 borderRadius: 8,
                 border: 'none',
                 background: '#16a34a',
-                color: '#fff',
+                color: '#ffffff',
                 fontSize: 13,
                 fontWeight: 700,
                 cursor: reviewing ? 'wait' : 'pointer',
@@ -329,11 +344,11 @@ export default function EventFinalReportPanel({
               style={{
                 padding: '8px 12px',
                 borderRadius: 8,
-                border: '1px solid #dc2626',
-                background: '#fff',
-                color: '#dc2626',
-                fontSize: 12,
-                fontWeight: 600,
+                border: '1px solid var(--tint-red-border)',
+                background: 'var(--tint-red-bg)',
+                color: 'var(--status-red-text)',
+                fontSize: 12.5,
+                fontWeight: 700,
                 cursor: 'pointer',
               }}
             >
@@ -350,10 +365,12 @@ export default function EventFinalReportPanel({
                 placeholder="Nhập lý do yêu cầu đơn vị bổ sung báo cáo..."
                 style={{
                   flex: '1 1 260px',
-                  padding: '7px 10px',
+                  padding: '8px 11px',
                   borderRadius: 8,
-                  border: '1px solid #fca5a5',
-                  fontSize: 12,
+                  border: '1px solid var(--tint-red-border)',
+                  background: 'var(--bg-subtle)',
+                  color: 'var(--text-primary)',
+                  fontSize: 12.5,
                 }}
               />
               <button
@@ -361,13 +378,13 @@ export default function EventFinalReportPanel({
                 disabled={reviewing}
                 onClick={() => handleReview('reject')}
                 style={{
-                  padding: '7px 12px',
+                  padding: '8px 14px',
                   borderRadius: 8,
                   border: 'none',
                   background: '#dc2626',
-                  color: '#fff',
-                  fontSize: 12,
-                  fontWeight: 600,
+                  color: '#ffffff',
+                  fontSize: 12.5,
+                  fontWeight: 700,
                   cursor: 'pointer',
                 }}
               >
@@ -382,9 +399,9 @@ export default function EventFinalReportPanel({
         <div
           style={{
             marginTop: 8,
-            fontSize: 12,
+            fontSize: 12.5,
             fontWeight: 600,
-            color: message.type === 'ok' ? '#15803d' : '#dc2626',
+            color: message.type === 'ok' ? 'var(--status-green-text)' : 'var(--status-red-text)',
           }}
         >
           {message.text}

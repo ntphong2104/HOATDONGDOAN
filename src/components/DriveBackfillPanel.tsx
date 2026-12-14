@@ -119,13 +119,13 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
     return (
       <div
         style={{
-          border: '1px solid var(--border-color, #e2e8f0)',
+          border: '1px solid var(--border-color)',
           borderRadius: 12,
           padding: '12px 16px',
           marginBottom: 16,
-          background: 'var(--bg-card, #ffffff)',
+          background: 'var(--bg-surface)',
           fontSize: 13,
-          color: 'var(--text-secondary, #64748b)',
+          color: 'var(--text-muted)',
         }}
       >
         Đang kiểm tra trạng thái Kho lưu trữ Google Drive Đoàn Trường...
@@ -139,11 +139,13 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
   return (
     <div
       style={{
-        border: '1px solid var(--border-color, #e2e8f0)',
-        borderRadius: 12,
+        border: '1px solid var(--border-color)',
+        borderRadius: 14,
         padding: '14px 16px',
         marginBottom: 16,
-        background: 'var(--bg-card, #ffffff)',
+        background: 'var(--bg-surface)',
+        color: 'var(--text-primary)',
+        boxShadow: 'var(--card-shadow)',
       }}
     >
       <div
@@ -156,25 +158,27 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
         }}
       >
         <div>
-          <div style={{ fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span>Kho lưu trữ Google Drive Đoàn Trường</span>
             <span
               style={{
                 fontSize: 11,
-                fontWeight: 600,
-                padding: '2px 8px',
+                fontWeight: 700,
+                padding: '2px 9px',
                 borderRadius: 999,
-                background: configured ? '#dcfce7' : '#fef3c7',
-                color: configured ? '#166534' : '#92400e',
+                background: configured ? 'var(--tint-green-bg)' : 'var(--tint-amber-bg)',
+                color: configured ? 'var(--status-green-text)' : 'var(--status-amber-text)',
+                border: `1px solid ${configured ? 'var(--tint-green-border)' : 'var(--tint-amber-border)'}`,
               }}
             >
               {configured ? `Đã kết nối (${statusData.authMode})` : 'Chưa gắn token Drive API'}
             </span>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary, #64748b)', marginTop: 4 }}>
-            Đã lưu kho: <strong>{summary.synced}</strong>/{summary.totalWithPlan} • Chờ đồng bộ:{' '}
-            <strong>{summary.pending}</strong> • Lỗi quyền: <strong>{summary.failed}</strong> • Link cũ ngoài Drive:{' '}
-            <strong>{summary.external}</strong>
+          <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 5 }}>
+            Đã lưu kho: <strong style={{ color: 'var(--text-primary)' }}>{summary.synced}</strong>/{summary.totalWithPlan} • Chờ đồng bộ:{' '}
+            <strong style={{ color: 'var(--text-primary)' }}>{summary.pending}</strong> • Lỗi quyền:{' '}
+            <strong style={{ color: summary.failed > 0 ? 'var(--status-amber-text)' : 'var(--text-primary)' }}>{summary.failed}</strong> • Link cũ ngoài Drive:{' '}
+            <strong style={{ color: 'var(--text-primary)' }}>{summary.external}</strong>
           </div>
         </div>
 
@@ -184,13 +188,13 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
             disabled={running || !configured || summary.pending === 0}
             onClick={() => runBatchSync(false)}
             style={{
-              padding: '7px 12px',
-              borderRadius: 8,
+              padding: '8px 14px',
+              borderRadius: 9,
               border: 'none',
-              background: configured && summary.pending > 0 ? '#1d4ed8' : '#94a3b8',
-              color: '#fff',
-              fontSize: 12,
-              fontWeight: 600,
+              background: configured && summary.pending > 0 ? '#2563eb' : 'var(--bg-muted)',
+              color: configured && summary.pending > 0 ? '#ffffff' : 'var(--text-muted)',
+              fontSize: 12.5,
+              fontWeight: 700,
               cursor: running || !configured || summary.pending === 0 ? 'not-allowed' : 'pointer',
             }}
           >
@@ -203,13 +207,13 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
               disabled={running || !configured}
               onClick={() => runBatchSync(true)}
               style={{
-                padding: '7px 12px',
-                borderRadius: 8,
-                border: '1px solid #d97706',
-                background: '#fffbeb',
-                color: '#92400e',
-                fontSize: 12,
-                fontWeight: 600,
+                padding: '8px 12px',
+                borderRadius: 9,
+                border: '1px solid var(--tint-amber-border)',
+                background: 'var(--tint-amber-bg)',
+                color: 'var(--status-amber-text)',
+                fontSize: 12.5,
+                fontWeight: 700,
                 cursor: running || !configured ? 'not-allowed' : 'pointer',
               }}
             >
@@ -222,12 +226,13 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
               type="button"
               onClick={() => setExpanded((v) => !v)}
               style={{
-                padding: '7px 10px',
-                borderRadius: 8,
-                border: '1px solid var(--border-color, #cbd5e1)',
-                background: 'transparent',
-                color: 'inherit',
+                padding: '8px 11px',
+                borderRadius: 9,
+                border: '1px solid var(--border-strong)',
+                background: 'var(--bg-subtle)',
+                color: 'var(--text-primary)',
                 fontSize: 12,
+                fontWeight: 600,
                 cursor: 'pointer',
               }}
             >
@@ -238,7 +243,7 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
       </div>
 
       {!configured && (
-        <div style={{ marginTop: 8, fontSize: 12, color: '#92400e' }}>
+        <div style={{ marginTop: 8, fontSize: 12, color: 'var(--status-amber-text)' }}>
           Thư mục đích đã sẵn sàng; cần thêm <code>GOOGLE_DRIVE_CLIENT_ID</code>,{' '}
           <code>GOOGLE_DRIVE_CLIENT_SECRET</code>, <code>GOOGLE_DRIVE_REFRESH_TOKEN</code> (hoặc{' '}
           <code>GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON</code>) vào <code>.env.local</code> để bắt đầu tự động sao lưu về kho{' '}
@@ -247,12 +252,12 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
       )}
 
       {progressMsg && (
-        <div style={{ marginTop: 8, fontSize: 12, color: '#1d4ed8', fontWeight: 500 }}>
+        <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--text-brand)', fontWeight: 600 }}>
           {progressMsg}
         </div>
       )}
       {errorMsg && (
-        <div style={{ marginTop: 8, fontSize: 12, color: '#dc2626', fontWeight: 500 }}>
+        <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--status-red-text)', fontWeight: 600 }}>
           {errorMsg}
         </div>
       )}
@@ -261,7 +266,7 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
         <div
           style={{
             marginTop: 12,
-            borderTop: '1px solid var(--border-color, #e2e8f0)',
+            borderTop: '1px solid var(--border-color)',
             paddingTop: 10,
             maxHeight: 220,
             overflowY: 'auto',
@@ -276,18 +281,19 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
                 justifyContent: 'space-between',
                 gap: 8,
                 padding: '6px 0',
-                borderBottom: '1px dashed var(--border-color, #e2e8f0)',
+                borderBottom: '1px dashed var(--border-color)',
               }}
             >
               <div>
-                <strong>{item.title}</strong> ({item.organization_unit || 'Đơn vị'})
-                <div style={{ color: '#b45309' }}>{item.error || 'Chưa sao lưu được'}</div>
+                <strong style={{ color: 'var(--text-primary)' }}>{item.title}</strong>{' '}
+                <span style={{ color: 'var(--text-muted)' }}>({item.organization_unit || 'Đơn vị'})</span>
+                <div style={{ color: 'var(--status-amber-text)' }}>{item.error || 'Chưa sao lưu được'}</div>
               </div>
               <a
                 href={item.plan_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ color: '#2563eb', whiteSpace: 'nowrap' }}
+                style={{ color: 'var(--text-brand)', whiteSpace: 'nowrap', fontWeight: 600 }}
               >
                 Mở link gốc ↗
               </a>
