@@ -5,6 +5,7 @@ import type { UserTier } from '@/lib/types';
 import { getOfficialTierForEmail } from '@/lib/auth/official-roles';
 import { isKnownUnitEmail } from '@/lib/constants/units';
 import crypto from 'crypto';
+import { verifySupabaseAccessToken, withTimeout } from '@/lib/auth/jwt-verify';
 
 function getDemoCookieSecret(): string | null {
   const envSecret = process.env.DEMO_COOKIE_SECRET;
@@ -235,74 +236,6 @@ function extractUserMetadataFromJwt(rawToken: string): Record<string, any> | nul
   return null;
 }
 
-/**
- * Local HMAC-SHA256 JWT verification when SUPABASE_JWT_SECRET is configured.
- * Eliminates network round-trips to Supabase GoTrue under high concurrency.
- */
-function verifySupabaseJwtLocally(
-  rawToken: string
-): { email: string; id: string; exp: number; avatarUrl?: string; userMetadata?: Record<string, any> | null } | null {
-  const jwtSecret = process.env.SUPABASE_JWT_SECRET;
-  if (!jwtSecret) return null;
-
-  try {
-    const parts = rawToken.split('.');
-    if (parts.length !== 3) return null;
-
-    const [headerB64, payloadB64, signatureB64] = parts;
-    const header = JSON.parse(decodeBase64Safe(headerB64));
-    if (header?.alg !== 'HS256') return null;
-
-    const expectedSigB64Url = crypto
-      .createHmac('sha256', jwtSecret)
-      .update(`${headerB64}.${payloadB64}`)
-      .digest('base64')
-      .replace(/=/g, '')
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_');
-
-    const sigBuf = Buffer.from(signatureB64);
-    const expBuf = Buffer.from(expectedSigB64Url);
-    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-      return null;
-    }
-
-    const payload = JSON.parse(decodeBase64Safe(payloadB64));
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (!payload || typeof payload.exp !== 'number' || payload.exp <= nowSec) {
-      return null;
-    }
-    if (typeof payload.nbf === 'number' && payload.nbf > nowSec + 5) {
-      return null;
-    }
-    if (payload.role !== 'authenticated') {
-      return null;
-    }
-    if (payload.aud !== 'authenticated') {
-      return null;
-    }
-
-    const email = typeof payload.email === 'string' ? payload.email.toLowerCase().trim() : '';
-    if (!email) return null;
-
-    const userMetadata =
-      payload.user_metadata && typeof payload.user_metadata === 'object' && !Array.isArray(payload.user_metadata)
-        ? (payload.user_metadata as Record<string, any>)
-        : null;
-    const avatarUrl = extractAvatarUrlFromMetadata(userMetadata);
-
-    return {
-      email,
-      id: typeof payload.sub === 'string' ? payload.sub : '',
-      exp: payload.exp,
-      avatarUrl,
-      userMetadata,
-    };
-  } catch {
-    return null;
-  }
-}
-
 const SB_AUTH_COOKIE_RE = /^sb-[^-]+-auth-token(?:\.(\d+))?$/;
 
 export function extractRawTokenFromCookies(cookieList: Array<{ name: string; value: string }>): string | null {
@@ -369,8 +302,14 @@ export async function getVerifiedUserFromCookies(
     verifiedTokenCache.delete(tokenHash);
   }
 
-  // 2. ZERO-NETWORK FAST-PATH: Local HMAC-SHA256 verification when SUPABASE_JWT_SECRET is set
-  const localVerified = verifySupabaseJwtLocally(rawToken);
+  // 2. ZERO-NETWORK FAST-PATH: Local verification (ES256/RS256 via cached JWKS, or HS256 with SUPABASE_JWT_SECRET)
+  const claims = await verifySupabaseAccessToken(rawToken);
+  const localVerified = claims
+    ? {
+        ...claims,
+        avatarUrl: extractAvatarUrlFromMetadata(claims.userMetadata),
+      }
+    : null;
   if (localVerified) {
     const ttlSec = Math.min(Math.max(localVerified.exp - nowSec, 5), VERIFIED_TOKEN_MAX_TTL_SEC);
     setBoundedVerifiedToken(tokenHash, {
@@ -398,7 +337,7 @@ export async function getVerifiedUserFromCookies(
   // 4. CACHE-MISS: Verify session with Supabase Auth (auto-refreshes expired 1h access_token via refresh_token)
   const verifyPromise = (async (): Promise<VerifiedUser | null> => {
     try {
-      const { data, error } = await supabase.auth.getUser();
+      const { data, error } = await withTimeout<any>(supabase.auth.getUser(), 5000);
       if (!error && data?.user?.email) {
         const email = data.user.email.toLowerCase().trim();
         const id = data.user.id || '';

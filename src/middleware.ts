@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { sanitizeRedirectPath, getTrustedOrigin } from '@/lib/security/redirect';
+import { verifySupabaseAccessToken, withTimeout } from '@/lib/auth/jwt-verify';
 
 const ROOT_SUPER_ADMIN = 'n22dccn158@student.ptithcm.edu.vn';
 
@@ -97,6 +98,7 @@ const PUBLIC_EXACT_ROUTES = ['/privacy', '/terms'];
 const PUBLIC_PREFIX_ROUTES = [
   '/login',
   '/auth/callback',
+  '/auth/refresh',
   '/maintenance',
   '/api/auth/demo',
   '/api/auth/logout',
@@ -107,6 +109,7 @@ const MAINTENANCE_EXEMPT_PREFIXES = [
   '/maintenance',
   '/login',
   '/auth/callback',
+  '/auth/refresh',
   '/api/auth/',
   '/api/admin/maintenance',
   '/api/cron/reconcile',
@@ -154,6 +157,9 @@ const inflightMiddlewareVerify =
 const MAX_MIDDLEWARE_TOKEN_CACHE = 3000;
 const MIDDLEWARE_TOKEN_MAX_TTL_SEC = 300; // 5 minutes max
 const MAINTENANCE_CACHE_TTL_MS = 30000;
+// Hard cap for any Supabase Auth network call made from middleware so a slow upstream
+// can never hold a request open until nginx answers 504.
+const AUTH_NETWORK_TIMEOUT_MS = 4000;
 
 function setBoundedMiddlewareToken(tokenHash: string, item: SharedVerifiedTokenItem) {
   const nowSec = Math.floor(Date.now() / 1000);
@@ -177,62 +183,22 @@ async function hashTokenEdge(token: string): Promise<string> {
   return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function verifyJwtLocallyEdge(rawToken: string): Promise<{ email: string; id: string; exp: number } | null> {
-  const jwtSecret = process.env.SUPABASE_JWT_SECRET;
-  if (!jwtSecret) return null;
+const SB_AUTH_COOKIE_RE = /^sb-[^-]+-auth-token(?:\.(\d+))?$/;
 
+// Page paths that must never be bounced to the browser-side refresh page.
+const BROWSER_REFRESH_EXEMPT_PREFIXES = ['/login', '/auth/', '/maintenance', '/privacy', '/terms'];
+
+/** Unsigned peek at `exp`: only used to decide WHERE to refresh, never to grant access. */
+function isAccessTokenExpired(rawToken: string): boolean {
   try {
     const parts = rawToken.split('.');
-    if (parts.length !== 3) return null;
-    const [headerB64, payloadB64, signatureB64] = parts;
-    const header = JSON.parse(decodeBase64Safe(headerB64));
-    if (header?.alg !== 'HS256') return null;
-
-    const encoder = new TextEncoder();
-    const cryptoKey = await crypto.subtle.importKey(
-      'raw',
-      encoder.encode(jwtSecret),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['verify']
-    );
-
-    const paddedSig = signatureB64.length % 4 === 0 ? signatureB64 : signatureB64 + '='.repeat(4 - (signatureB64.length % 4));
-    const sigBinary = decodeBase64Safe(paddedSig);
-    const sigBytes = new Uint8Array(sigBinary.length);
-    for (let i = 0; i < sigBinary.length; i++) {
-      sigBytes[i] = sigBinary.charCodeAt(i);
-    }
-
-    const isValid = await crypto.subtle.verify(
-      'HMAC',
-      cryptoKey,
-      sigBytes,
-      encoder.encode(`${headerB64}.${payloadB64}`)
-    );
-    if (!isValid) return null;
-
-    const payload = JSON.parse(decodeBase64Safe(payloadB64));
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (!payload || typeof payload.exp !== 'number' || payload.exp <= nowSec) return null;
-    if (typeof payload.nbf === 'number' && payload.nbf > nowSec + 5) return null;
-    if (payload.role !== 'authenticated') return null;
-    if (payload.aud !== 'authenticated') return null;
-
-    const email = typeof payload.email === 'string' ? payload.email.toLowerCase().trim() : '';
-    if (!email) return null;
-
-    return {
-      email,
-      id: typeof payload.sub === 'string' ? payload.sub : '',
-      exp: payload.exp,
-    };
+    if (parts.length !== 3) return false;
+    const payload = JSON.parse(decodeBase64Safe(parts[1]));
+    return typeof payload?.exp === 'number' && payload.exp <= Math.floor(Date.now() / 1000);
   } catch {
-    return null;
+    return false;
   }
 }
-
-const SB_AUTH_COOKIE_RE = /^sb-[^-]+-auth-token(?:\.(\d+))?$/;
 
 function extractRawTokenFromCookies(cookieList: Array<{ name: string; value: string }>): string | null {
   try {
@@ -301,11 +267,16 @@ async function getCachedMaintenanceMode(supabase: any): Promise<boolean> {
 
   const task = (async () => {
     try {
-      const { data } = await supabase
-        .from('system_settings')
-        .select('value')
-        .eq('key', 'maintenance_mode')
-        .maybeSingle();
+      const { data } = await withTimeout(
+        Promise.resolve(
+          supabase
+            .from('system_settings')
+            .select('value')
+            .eq('key', 'maintenance_mode')
+            .maybeSingle()
+        ) as Promise<{ data: any }>,
+        AUTH_NETWORK_TIMEOUT_MS
+      );
 
       const isEnabled = parseMaintenanceEnabled(data?.value);
       gMiddleware.__hddMaintenanceCache = {
@@ -314,7 +285,10 @@ async function getCachedMaintenanceMode(supabase: any): Promise<boolean> {
       };
       return isEnabled;
     } catch {
-      return gMiddleware.__hddMaintenanceCache?.enabled ?? false;
+      // Back off: keep the last known value for another TTL instead of retrying on every request.
+      const fallback = gMiddleware.__hddMaintenanceCache?.enabled ?? false;
+      gMiddleware.__hddMaintenanceCache = { enabled: fallback, timestamp: Date.now() };
+      return fallback;
     } finally {
       gMiddleware.__hddInflightMaintenance = null;
     }
@@ -374,7 +348,7 @@ async function resolveAuthenticatedIdentity(
         if (cached) {
           verifiedMiddlewareTokenCache.delete(tokenHash);
         }
-        const localVerified = await verifyJwtLocallyEdge(rawToken);
+        const localVerified = await verifySupabaseAccessToken(rawToken);
         if (localVerified) {
           authenticatedEmail = localVerified.email;
           const ttlSec = Math.min(Math.max(localVerified.exp - nowSec, 5), MIDDLEWARE_TOKEN_MAX_TTL_SEC);
@@ -413,7 +387,7 @@ async function resolveAuthenticatedIdentity(
 
         const verifyTask = (async (): Promise<{ email: string; id: string } | null> => {
           try {
-            const { data, error } = await supabase.auth.getUser();
+            const { data, error } = await withTimeout(supabase.auth.getUser(), AUTH_NETWORK_TIMEOUT_MS);
             if (!error && data?.user?.email) {
               const email = data.user.email.toLowerCase().trim();
               const id = data.user.id || '';
@@ -526,6 +500,27 @@ export async function middleware(request: NextRequest) {
     /^\/events\/[^/]+\/register/.test(pathname) ||
     /^\/api\/events\/[^/]+\/register$/.test(pathname);
 
+  // 0. EXPIRED SESSION ON PAGE NAVIGATION -> refresh in the student's browser, not on this server.
+  // Server-side refresh funnels every returning student through the VPS's single IP and trips
+  // Supabase's per-IP auth rate limit (429) when many students arrive at once.
+  if (
+    isGet &&
+    !pathname.startsWith('/api/') &&
+    !BROWSER_REFRESH_EXEMPT_PREFIXES.some((p) => pathname.startsWith(p)) &&
+    !request.cookies.get('hdd_rf') &&
+    !request.cookies.get('demo_session') &&
+    !request.headers.get('next-router-prefetch') &&
+    request.headers.get('purpose') !== 'prefetch'
+  ) {
+    const expiredRaw = extractRawTokenFromCookies(request.cookies.getAll());
+    if (expiredRaw && expiredRaw.includes('.') && isAccessTokenExpired(expiredRaw)) {
+      const refreshUrl = new URL('/auth/refresh', publicOrigin);
+      const fullTarget = request.nextUrl.search ? `${pathname}${request.nextUrl.search}` : pathname;
+      refreshUrl.searchParams.set('next', sanitizeRedirectPath(fullTarget, '/'));
+      return addSecurityHeaders(NextResponse.redirect(refreshUrl));
+    }
+  }
+
   // Check cached maintenance mode (coalesced across concurrent requests; 30s TTL)
   const anonSupabase = createAnonSupabaseForReq(request, supabaseUrl, supabaseAnonKey);
   const isMaintenance = isMaintenanceExempt ? false : await getCachedMaintenanceMode(anonSupabase);
@@ -567,7 +562,7 @@ export async function middleware(request: NextRequest) {
                 },
               },
             });
-            await supabase.auth.getUser();
+            await withTimeout(supabase.auth.getUser(), AUTH_NETWORK_TIMEOUT_MS);
           } catch {}
           return addSecurityHeaders(homeResponse);
         }
