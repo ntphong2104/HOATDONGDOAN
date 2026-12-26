@@ -671,7 +671,7 @@ export default function FinalReportsTab({
                         type="url"
                         value={mediaDraft}
                         onChange={(e) => setMediaDraft(e.target.value)}
-                        placeholder="Link Folder Ảnh/Video chương trình (tùy chọn — tự lưu lúc 02:00 đêm)..."
+                        placeholder="Link Folder Ảnh / Video chương trình (Google Drive — tùy chọn)..."
                         style={{
                           flex: '1 1 260px',
                           padding: '8px 11px',

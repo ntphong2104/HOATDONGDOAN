@@ -182,8 +182,7 @@ export async function POST(
         ...currentPolicy,
         ...mediaUpdateFields,
       },
-      message:
-        'Đã gắn link thư mục Ảnh/Video minh chứng! Hệ thống đã xếp hàng ưu tiên thấp và sẽ tự động sao lưu về kho Drive lúc 02:00 đêm.',
+      message: 'Đã gắn link thư mục Ảnh/Video minh chứng! Hệ thống sẽ tự động sao lưu ngầm về kho Drive Đoàn Trường.',
     });
   }
 
@@ -294,7 +293,7 @@ export async function POST(
   }
 
   const mediaQueuedSuffix = rawMediaUrl
-    ? ' Thư mục Ảnh/Video đã được xếp hàng tự sao lưu lúc 02:00 đêm.'
+    ? ' Thư mục Ảnh/Video đã được tiếp nhận để tự động sao lưu về kho Drive.'
     : '';
 
   return NextResponse.json({

@@ -167,7 +167,7 @@ export default function EventFinalReportPanel({
         setMessage({ type: 'err', text: json?.error || 'Không thể lưu link thư mục ảnh' });
         return;
       }
-      setMessage({ type: 'ok', text: json.message || 'Đã xếp hàng sao lưu ảnh lúc 02:00 đêm!' });
+      setMessage({ type: 'ok', text: json.message || 'Đã lưu link thư mục ảnh minh chứng!' });
       if (onUpdated && json.data) {
         onUpdated(json.data);
       }
@@ -510,7 +510,7 @@ export default function EventFinalReportPanel({
             type="url"
             value={mediaUrl}
             onChange={(e) => setMediaUrl(e.target.value)}
-            placeholder="Link Folder Ảnh / Video minh chứng chương trình (Google Drive — tùy chọn, tự sao lưu lúc 02:00 đêm)..."
+            placeholder="Link Folder Ảnh / Video minh chứng chương trình (Google Drive — tùy chọn)..."
             style={{
               width: '100%',
               padding: '8px 11px',
@@ -522,7 +522,7 @@ export default function EventFinalReportPanel({
             }}
           />
           <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-            Chỉ chấp nhận link Google Drive (drive.google.com / docs.google.com) đã bật quyền &quot;Bất kỳ ai có đường liên kết đều có thể xem&quot; hoặc chia sẻ quyền Xem cho kho Drive Đoàn TN. Folder ảnh/video sẽ tự động sao lưu ngầm vào lúc 02:00 đêm để không ảnh hưởng tốc độ web ban ngày.
+            Chỉ chấp nhận link Google Drive (drive.google.com / docs.google.com) đã bật quyền &quot;Bất kỳ ai có đường liên kết đều có thể xem&quot; hoặc chia sẻ quyền Xem cho kho Drive Đoàn TN.
           </div>
         </form>
       )}
@@ -543,12 +543,12 @@ export default function EventFinalReportPanel({
             <span>Kho Ảnh / Video minh chứng chương trình</span>
             {mediaStatus === 'queued' && (
               <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--tint-blue-bg)', color: 'var(--text-brand)', border: '1px solid var(--tint-blue-border)' }}>
-                Đã xếp hàng — tự sao lưu lúc 02:00 đêm
+                Đã tiếp nhận — đang chờ sao lưu
               </span>
             )}
             {mediaStatus === 'partial' && (
               <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--tint-amber-bg)', color: 'var(--status-amber-text)', border: '1px solid var(--tint-amber-border)' }}>
-                Đang sao lưu theo đêm ({event.media_archived_count || 0} tệp)
+                Đang sao lưu ({event.media_archived_count || 0} tệp)
               </span>
             )}
             {mediaStatus === 'synced' && (
@@ -598,7 +598,7 @@ export default function EventFinalReportPanel({
               type="url"
               value={mediaUrl}
               onChange={(e) => setMediaUrl(e.target.value)}
-              placeholder="Dán link Folder Google Drive Ảnh/Video chương trình (tự sao lưu lúc 02:00 đêm)..."
+              placeholder="Dán link Folder Google Drive Ảnh / Video chương trình..."
               style={{
                 flex: '1 1 280px',
                 padding: '7px 11px',
@@ -623,7 +623,7 @@ export default function EventFinalReportPanel({
                 cursor: submittingMedia ? 'wait' : 'pointer',
               }}
             >
-              {submittingMedia ? 'Đang lưu...' : event.media_folder_url ? 'Cập nhật link ảnh' : 'Gắn link ảnh (tự lưu đêm)'}
+              {submittingMedia ? 'Đang lưu...' : event.media_folder_url ? 'Cập nhật link ảnh' : 'Gắn link kho ảnh'}
             </button>
           </form>
         )}
