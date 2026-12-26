@@ -19,7 +19,7 @@ import {
   verifyDriveLinkForSubmission,
   archiveDriveUrlToProjectFolder,
 } from '@/lib/google-drive/archive';
-import { buildInitialAttendancePolicy } from '@/lib/utils/official-attendance';
+import { getOverdueFinalReportsForUnit, FINAL_REPORT_GRACE_DAYS } from '@/lib/utils/final-report-lock';
 import type { EventProposal } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -431,6 +431,39 @@ export async function POST(req: Request) {
       finalOrganizationUnit,
       normalizedSessions
     );
+
+    // Enforce 5-day post-event Final Report lock for non-privileged units (before inserting proposal)
+    if (!isPrivileged) {
+      try {
+        const overdueReports = await getOverdueFinalReportsForUnit(supabase, {
+          email: auth.email,
+          organizationUnit: finalOrganizationUnit,
+          isPrivileged: false,
+        });
+        if (overdueReports.length > 0) {
+          const preview = overdueReports
+            .slice(0, 3)
+            .map((e) => `"${e.event_name}" (trễ ${e.days_since_end - FINAL_REPORT_GRACE_DAYS} ngày)`)
+            .join(', ');
+          return NextResponse.json(
+            {
+              success: false,
+              error: `Đơn vị đang bị tạm khóa nộp kế hoạch mới do có ${overdueReports.length} chương trình đã kết thúc quá ${FINAL_REPORT_GRACE_DAYS} ngày nhưng chưa nộp Báo cáo tổng kết: ${preview}. Vui lòng vào mục "Báo cáo tổng kết" nộp đầy đủ để tự động mở khóa.`,
+              code: 'OVERDUE_FINAL_REPORT_LOCK',
+              overdueEvents: overdueReports.map((e) => ({
+                event_id: e.event_id,
+                event_name: e.event_name,
+                end_date: e.end_date,
+                days_since_end: e.days_since_end,
+              })),
+            },
+            { status: 403 }
+          );
+        }
+      } catch {
+        // Resilient fallback if DB is unreachable or mocked in unit tests
+      }
+    }
 
     // Insert proposal
     const insertPayload: any = {

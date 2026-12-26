@@ -450,8 +450,8 @@ export default function EventFinalReportPanel({
         </div>
       )}
 
-      {/* Form nộp / cập nhật báo cáo tổng kết (hiện khi sự kiện cần BCTK và chưa chốt chính thức) */}
-      {status !== 'not_required' && !isOfficial && (
+      {/* Form nộp / cập nhật báo cáo tổng kết (hiện khi sự kiện cần BCTK và chưa được duyệt — kể cả nộp bù sự kiện cũ) */}
+      {status !== 'not_required' && status !== 'approved' && (
         <form onSubmit={handleSubmitReport} style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <input
@@ -630,7 +630,7 @@ export default function EventFinalReportPanel({
       </div>
 
       {/* Nút Xác nhận / Yêu cầu bổ sung dành riêng cho Đoàn TN / Super Admin */}
-      {canReview && status === 'submitted' && !isOfficial && (
+      {canReview && status === 'submitted' && (
         <div
           style={{
             marginTop: 12,

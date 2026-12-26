@@ -18,6 +18,7 @@ import {
   type EventMeta,
 } from '@/lib/constants/event-meta-store';
 import { resolveEventAttendancePolicy } from '@/lib/utils/official-attendance';
+import { resolveCatchupFinalReportState } from '@/lib/utils/final-report-lock';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -86,9 +87,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   });
 
   const attendancePolicy = resolveEventAttendancePolicy(data, meta);
+  const catchupState = resolveCatchupFinalReportState({
+    event: { ...data, end_date: endDate },
+    meta,
+  });
   const enriched = {
     ...data,
     ...attendancePolicy,
+    requires_final_report: catchupState.requires_final_report,
+    final_report_status: catchupState.final_report_status,
+    attendance_finalized: catchupState.attendance_finalized,
     end_date: endDate,
     location: resolvedLocation,
     room_name: resolvedLocation,

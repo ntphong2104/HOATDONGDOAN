@@ -220,6 +220,9 @@ export default function NewProposalPage() {
 
   // Whether the user is Super Admin (can pick any unit) or locked to their own
   const [lockedUnit, setLockedUnit] = useState<string | null>(null);
+  const [overdueFinalReports, setOverdueFinalReports] = useState<
+    Array<{ event_id: string; event_name: string; end_date: string | null; days_since_end: number }>
+  >([]);
 
   // Auto-detect logged-in user unit & initialize default VN date on client mount (avoids React #418 hydration mismatch)
   useEffect(() => {
@@ -241,6 +244,21 @@ export default function NewProposalPage() {
             setLockedUnit(resolved.unitName);
           } else {
             setLockedUnit(null);
+          }
+          const isPriv = Boolean(
+            data.data.isSuperAdmin ||
+              data.data.tier === 'super_admin' ||
+              data.data.tier === 'youth_union'
+          );
+          if (!isPriv) {
+            fetch('/api/events/final-reports?mine=1', { cache: 'no-store' })
+              .then((r) => r.json())
+              .then((res) => {
+                if (res?.success && res.data?.isLockedForNewProposal && Array.isArray(res.data.overdueEvents)) {
+                  setOverdueFinalReports(res.data.overdueEvents);
+                }
+              })
+              .catch(() => {});
           }
         }
       })
@@ -437,6 +455,13 @@ export default function NewProposalPage() {
       return;
     }
 
+    if (overdueFinalReports.length > 0) {
+      setErrorMessage(
+        `Đơn vị đang bị tạm khóa nộp kế hoạch mới do có ${overdueFinalReports.length} chương trình đã kết thúc quá 5 ngày chưa nộp Báo cáo tổng kết. Vui lòng hoàn tất nộp báo cáo trước.`
+      );
+      return;
+    }
+
     if (!planUrl || !planUrl.trim()) {
       setErrorMessage('Vui lòng đính kèm Link File Kế Hoạch Chi Tiết (Google Drive) trước khi nộp.');
       return;
@@ -539,6 +564,55 @@ export default function NewProposalPage() {
             Hệ thống phân luồng phê duyệt tự động theo thẩm quyền Đoàn Trường, Phòng CTSV và Phòng TC-HC-QT
           </p>
         </div>
+
+        {overdueFinalReports.length > 0 && (
+          <div
+            style={{
+              marginBottom: '1.25rem',
+              padding: '1rem 1.2rem',
+              borderRadius: 14,
+              background: 'var(--tint-red-bg)',
+              border: '1.5px solid var(--tint-red-border)',
+              color: 'var(--status-red-text)',
+            }}
+          >
+            <div style={{ fontWeight: 800, fontSize: '0.95rem', marginBottom: '0.45rem' }}>
+              🔒 Tạm khóa chức năng trình kế hoạch mới — Chưa nộp Báo cáo tổng kết quá 5 ngày
+            </div>
+            <div style={{ fontSize: '0.85rem', marginBottom: '0.6rem', lineHeight: 1.5 }}>
+              Đơn vị hiện có <strong>{overdueFinalReports.length} chương trình</strong> đã kết thúc quá 5 ngày nhưng chưa nộp Báo cáo tổng kết. Vui lòng hoàn tất nộp báo cáo để tự động mở khóa:
+            </div>
+            <ul style={{ margin: '0 0 0.75rem 1.15rem', padding: 0, fontSize: '0.84rem', lineHeight: 1.6 }}>
+              {overdueFinalReports.slice(0, 6).map((ev) => (
+                <li key={ev.event_id}>
+                  <Link
+                    href={`/admin/events/${ev.event_id}`}
+                    style={{ color: 'var(--status-red-text)', fontWeight: 700, textDecoration: 'underline' }}
+                  >
+                    {ev.event_name}
+                  </Link>{' '}
+                  <span>(trễ {Math.max(1, ev.days_since_end - 5)} ngày)</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/admin?tab=reports"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: '0.5rem 0.95rem',
+                borderRadius: 9,
+                background: '#dc2626',
+                color: '#ffffff',
+                fontWeight: 700,
+                fontSize: '0.84rem',
+                textDecoration: 'none',
+              }}
+            >
+              Mở mục Nộp Báo cáo tổng kết ngay →
+            </Link>
+          </div>
+        )}
 
         {errorMessage && (
           <div className={styles.errorAlert}>

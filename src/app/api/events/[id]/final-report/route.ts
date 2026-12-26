@@ -9,7 +9,12 @@ import {
   archiveDriveUrlToProjectFolder,
 } from '@/lib/google-drive/archive';
 import { processQueuedEventMediaArchives } from '@/lib/google-drive/media-queue';
-import { resolveEventAttendancePolicy } from '@/lib/utils/official-attendance';
+import {
+  resolveEventAttendancePolicy,
+  shouldRequireFinalReport,
+} from '@/lib/utils/official-attendance';
+import { getStoredOfficerRoles, ROOT_SUPER_ADMIN } from '@/lib/constants/officers-store';
+import { notifyUsersByEmail } from '@/lib/utils/web-push';
 
 export const dynamic = 'force-dynamic';
 
@@ -220,11 +225,16 @@ export async function POST(
   }
 
   const nowIso = new Date().toISOString();
-  const nextStatus = currentPolicy.requires_final_report ? 'submitted' : 'not_required';
-  const nextFinalized = !currentPolicy.requires_final_report;
+  const unitRequiresReport = shouldRequireFinalReport({
+    metaUnit: meta?.organization_unit,
+    creatorEmail: event.created_by,
+    isSupportEvent: Boolean(meta?.is_support_event),
+  });
+  const nextStatus = unitRequiresReport ? 'submitted' : 'not_required';
+  const nextFinalized = unitRequiresReport ? Boolean(currentPolicy.attendance_finalized) : true;
 
   const metaUpdate = {
-    requires_final_report: currentPolicy.requires_final_report,
+    requires_final_report: unitRequiresReport,
     final_report_status: nextStatus as 'submitted' | 'not_required',
     final_report_url: normalizedUrl,
     final_report_archived_url: archiveRes.archivedUrl || currentPolicy.final_report_archived_url || null,
@@ -236,7 +246,7 @@ export async function POST(
     final_report_submitted_by: auth.email,
     final_report_note: note || null,
     attendance_finalized: nextFinalized,
-    attendance_finalized_at: nextFinalized ? nowIso : null,
+    attendance_finalized_at: nextFinalized ? currentPolicy.attendance_finalized_at || nowIso : null,
     ...mediaUpdateFields,
   };
 
@@ -254,6 +264,34 @@ export async function POST(
       .update(sqlUpdate)
       .eq('event_id', eventId);
   } catch {}
+
+  // Notify Super Admin (your account) & Youth Union BCH so they can review the report
+  if (unitRequiresReport) {
+    void (async () => {
+      try {
+        const [roles, { data: supers }] = await Promise.all([
+          getStoredOfficerRoles(supabase).catch(() => []),
+          supabase.from('super_admins').select('email'),
+        ]);
+        const reviewerEmails = [
+          ROOT_SUPER_ADMIN,
+          ...(supers || []).map((s: any) => s.email),
+          ...(roles || [])
+            .filter((r: any) => {
+              const t = r.role_tier || r.tier;
+              return t === 'super_admin' || t === 'youth_union';
+            })
+            .map((r: any) => r.email),
+        ].filter(Boolean);
+        await notifyUsersByEmail(supabase, reviewerEmails, {
+          title: '📋 Báo cáo tổng kết mới cần BCH kiểm tra',
+          body: `${meta?.organization_unit || auth.email} vừa nộp Báo cáo tổng kết cho "${event.event_name}". Vào kiểm tra & xác nhận chốt điểm danh.`,
+          url: `/admin/events/${eventId}`,
+          tag: `final-report-submitted-${eventId}`,
+        });
+      } catch {}
+    })();
+  }
 
   const mediaQueuedSuffix = rawMediaUrl
     ? ' Thư mục Ảnh/Video đã được xếp hàng tự sao lưu lúc 02:00 đêm.'
@@ -390,6 +428,21 @@ export async function PATCH(
       .update(metaUpdate)
       .eq('event_id', eventId);
   } catch {}
+
+  // Notify submitting unit about BCH review result
+  const unitRecipients = [event.created_by, currentPolicy.final_report_submitted_by].filter(Boolean);
+  if (unitRecipients.length > 0) {
+    void notifyUsersByEmail(supabase, unitRecipients, {
+      title: isApproved
+        ? '✅ Báo cáo tổng kết đã được xác nhận'
+        : '⚠️ Báo cáo tổng kết cần bổ sung',
+      body: isApproved
+        ? `BCH Đoàn Trường đã xác nhận BCTK và chốt chính thức danh sách điểm danh cho "${event.event_name}".`
+        : `BCTK sự kiện "${event.event_name}" cần bổ sung: ${note}`,
+      url: `/admin/events/${eventId}`,
+      tag: `final-report-reviewed-${eventId}`,
+    }).catch(() => {});
+  }
 
   return NextResponse.json({
     success: true,

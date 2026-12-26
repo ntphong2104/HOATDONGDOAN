@@ -4,6 +4,7 @@ import {
   resolveEventAttendancePolicy,
   isEventAttendanceOfficial,
 } from '@/lib/utils/official-attendance';
+import { resolveCatchupFinalReportState } from '@/lib/utils/final-report-lock';
 import { POST as submitFinalReport, PATCH as reviewFinalReport } from '@/app/api/events/[id]/final-report/route';
 import { GET as getBackfill, POST as postBackfill } from '@/app/api/admin/drive-backfill/route';
 import { POST as verifyDrive } from '@/app/api/drive/verify/route';
@@ -121,6 +122,64 @@ describe('Official Attendance Gate Policy (ĐTN Exemption & Final Report Require
         attendance_finalized: true,
       })
     ).toBe(true);
+  });
+
+  test('5-day overdue Final Report lock: flags >5 days unsubmitted unit events, allows submitted/ĐTN, enables catch-up on past unit events', () => {
+    // Legacy past unit event (ended 10 days ago, grandfathered attendance_finalized=true, not_required)
+    // -> must now require catch-up report AND be overdue (> 5 days), while keeping attendance_finalized=true!
+    const pastUnit = resolveCatchupFinalReportState({
+      event: {
+        event_id: 'old-lcd-1',
+        event_date: '2026-12-10',
+        created_by: 'lcdcntt@ptithcm.edu.vn',
+        final_report_status: 'not_required',
+        attendance_finalized: true,
+      },
+      todayVn: '2026-12-26',
+    });
+    expect(pastUnit.requires_final_report).toBe(true);
+    expect(pastUnit.final_report_status).toBe('pending');
+    expect(pastUnit.is_overdue).toBe(true);
+    expect(pastUnit.attendance_finalized).toBe(true);
+
+    // Within 5-day grace window (ended 3 days ago) -> NOT overdue yet
+    const recentUnit = resolveCatchupFinalReportState({
+      event: {
+        event_id: 'recent-lcd-1',
+        event_date: '2026-12-23',
+        created_by: 'lcdcntt@ptithcm.edu.vn',
+        final_report_status: 'pending',
+        attendance_finalized: false,
+      },
+      todayVn: '2026-12-26',
+    });
+    expect(recentUnit.is_overdue).toBe(false);
+
+    // Already submitted (awaiting BCH review) -> NOT overdue / NOT locked
+    const submittedUnit = resolveCatchupFinalReportState({
+      event: {
+        event_id: 'sub-lcd-1',
+        event_date: '2026-12-10',
+        created_by: 'lcdcntt@ptithcm.edu.vn',
+        final_report_status: 'submitted',
+        final_report_url: 'https://drive.google.com/file/d/1Valid123456789/view',
+        attendance_finalized: false,
+      },
+      todayVn: '2026-12-26',
+    });
+    expect(submittedUnit.is_overdue).toBe(false);
+
+    // ĐTN event -> always exempt
+    const dtnEvent = resolveCatchupFinalReportState({
+      event: {
+        event_id: 'dtn-1',
+        event_date: '2026-12-01',
+        created_by: 'doanthanhnien@ptithcm.edu.vn',
+      },
+      todayVn: '2026-12-26',
+    });
+    expect(dtnEvent.requires_final_report).toBe(false);
+    expect(dtnEvent.is_overdue).toBe(false);
   });
 });
 

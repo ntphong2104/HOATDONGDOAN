@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import EventCard from '@/components/EventCard';
 import LcdManagementSection from './LcdManagementSection';
 import RankingBoard from '@/components/RankingBoard';
 import SupportEventCreator from '@/components/SupportEventCreator';
+import FinalReportsTab from '@/components/FinalReportsTab';
 import { getEffectiveEventStatus } from '@/lib/utils/event-logic';
 import { getVietnamDateString } from '@/lib/utils/vn-date';
 import {
@@ -39,7 +40,28 @@ export default function AdminDashboardClient({
   canCreateSupportEvent = false,
   lcdScope,
 }: AdminDashboardClientProps) {
-  const [activeTab, setActiveTab] = useState<'events' | 'lcd_members' | 'lcd_delegates' | 'ranking'>('events');
+  const [activeTab, setActiveTab] = useState<'events' | 'reports' | 'lcd_members' | 'lcd_delegates' | 'ranking'>('events');
+  const [reportsBadgeCount, setReportsBadgeCount] = useState(0);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (tabParam === 'reports') {
+        void Promise.resolve().then(() => setActiveTab('reports'));
+      }
+    }
+    fetch('/api/events/final-reports', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.data?.summary) {
+          const count = json.data.isPrivileged
+            ? json.data.summary.submitted
+            : json.data.summary.pending;
+          setReportsBadgeCount(Number(count) || 0);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [events, setEvents] = useState<Event[]>(initialEvents);
   const [statusFilter, setStatusFilter] = useState<'active' | 'closed' | 'all'>('active');
   const [eventSearch, setEventSearch] = useState('');
@@ -159,6 +181,30 @@ export default function AdminDashboardClient({
 
           <button
             type="button"
+            onClick={() => setActiveTab('reports')}
+            className={activeTab === 'reports' ? styles.tabActive : styles.tabInactive}
+          >
+            <FileTextIcon size={15} />
+            <span>Báo cáo tổng kết</span>
+            {reportsBadgeCount > 0 && (
+              <span
+                style={{
+                  marginLeft: 4,
+                  padding: '1px 6px',
+                  borderRadius: 999,
+                  background: '#ef4444',
+                  color: '#ffffff',
+                  fontSize: 11,
+                  fontWeight: 800,
+                  lineHeight: 1.3,
+                }}
+              >
+                {reportsBadgeCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('ranking')}
             className={activeTab === 'ranking' ? styles.tabActive : styles.tabInactive}
           >
@@ -183,7 +229,9 @@ export default function AdminDashboardClient({
         </div>
       </div>
 
-      {activeTab === 'ranking' ? (
+      {activeTab === 'reports' ? (
+        <FinalReportsTab onBadgeCountChange={setReportsBadgeCount} />
+      ) : activeTab === 'ranking' ? (
         <RankingBoard highlightLcdCode={lcdScope?.lcdCode} canExport />
       ) : canManageLcd && activeTab === 'lcd_members' ? (
         <LcdManagementSection
