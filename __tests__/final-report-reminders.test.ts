@@ -5,9 +5,9 @@ import {
   buildRawMimeMessage,
 } from '@/lib/utils/system-mailer';
 import {
-  shouldSendReminder,
+  getUnnotifiedOverdueItems,
   buildOverdueReminderEmail,
-  REMINDER_INTERVAL_DAYS,
+  sendOverdueFinalReportReminders,
 } from '@/lib/utils/final-report-reminders';
 
 describe('System mailer', () => {
@@ -130,17 +130,120 @@ describe('System mailer', () => {
   });
 });
 
-describe('Overdue final-report reminders', () => {
+describe('Overdue final-report reminders (send once per overdue event)', () => {
   const NOW = Date.parse('2026-12-26T02:00:00Z');
   const DAY = 86_400_000;
+  const originalFetch = global.fetch;
 
-  test('throttles to one reminder per unit every 3 days', () => {
-    expect(REMINDER_INTERVAL_DAYS).toBe(3);
-    expect(shouldSendReminder(null, NOW)).toBe(true);
-    expect(shouldSendReminder(new Date(NOW - 1 * DAY).toISOString(), NOW)).toBe(false);
-    expect(shouldSendReminder(new Date(NOW - 2.9 * DAY).toISOString(), NOW)).toBe(false);
-    expect(shouldSendReminder(new Date(NOW - 3 * DAY).toISOString(), NOW)).toBe(true);
-    expect(shouldSendReminder('garbage', NOW)).toBe(true);
+  afterEach(() => {
+    global.fetch = originalFetch;
+    delete process.env.GOOGLE_DRIVE_CLIENT_ID;
+    delete process.env.GOOGLE_DRIVE_CLIENT_SECRET;
+    delete process.env.GOOGLE_MAIL_REFRESH_TOKEN;
+    (globalThis as any).__hddMailTokenCache = null;
+  });
+
+  test('filters out event_ids that were already emailed', () => {
+    const items = [{ event_id: 'e1' }, { event_id: 'e2' }];
+    expect(getUnnotifiedOverdueItems(items, null)).toEqual(items);
+    expect(
+      getUnnotifiedOverdueItems(items, { lastSentAt: new Date(NOW).toISOString(), sentEventIds: ['e1'] })
+    ).toEqual([{ event_id: 'e2' }]);
+    expect(
+      getUnnotifiedOverdueItems(items, { lastSentAt: new Date(NOW - 30 * DAY).toISOString(), sentEventIds: ['e1', 'e2'] })
+    ).toEqual([]);
+  });
+
+  test('never re-emails the same overdue events on later runs, and sends once for a brand-new overdue event', async () => {
+    process.env.GOOGLE_DRIVE_CLIENT_ID = 'cid';
+    process.env.GOOGLE_DRIVE_CLIENT_SECRET = 'csecret';
+    process.env.GOOGLE_MAIL_REFRESH_TOKEN = 'mail-refresh';
+
+    let sendCalls = 0;
+    global.fetch = jest.fn(async (url: any) => {
+      if (String(url).includes('oauth2.googleapis.com/token')) {
+        return { ok: true, status: 200, json: async () => ({ access_token: 'tok', expires_in: 3600 }) };
+      }
+      sendCalls += 1;
+      return { ok: true, status: 200, json: async () => ({ id: `gm-${sendCalls}` }) };
+    }) as any;
+
+    const events = [
+      {
+        event_id: 'ev-old',
+        event_name: 'Sự kiện cũ',
+        event_date: '2026-09-01',
+        created_by: 'lcdcntt@student.ptithcm.edu.vn',
+        status: 'active',
+        semester: 'HK1',
+      },
+    ];
+    let logValue: string | null = null;
+    const makeChain = (rows: any[]) => {
+      const api: any = {
+        select: () => api,
+        eq: (_k: string, v: any) => {
+          api._eqVal = v;
+          return api;
+        },
+        neq: () => api,
+        in: () => api,
+        ilike: () => api,
+        order: () => api,
+        range: () => Promise.resolve({ data: rows, error: null }),
+        upsert: (payload: any) => {
+          if (payload?.key === 'final_report_reminder_log') logValue = payload.value;
+          return Promise.resolve({ data: null, error: null });
+        },
+        maybeSingle: () =>
+          Promise.resolve({
+            data: api._eqVal === 'final_report_reminder_log' && logValue ? { value: logValue } : null,
+            error: null,
+          }),
+        then: (res: any, rej: any) => Promise.resolve({ data: rows, error: null }).then(res, rej),
+      };
+      return api;
+    };
+    const sb = {
+      from: (t: string) => {
+        if (t === 'events') return makeChain(events);
+        if (t === 'event_proposals') {
+          return makeChain([
+            { created_event_id: 'ev-old', organization_unit: 'LCĐ Khoa Công nghệ Thông tin', end_date: '2026-09-01' },
+            { created_event_id: 'ev-new', organization_unit: 'LCĐ Khoa Công nghệ Thông tin', end_date: '2026-10-01' },
+          ]);
+        }
+        return makeChain([]);
+      },
+    };
+
+    const run1 = await sendOverdueFinalReportReminders(sb, { nowMs: NOW });
+    expect(run1.emailsSent).toBe(1);
+    expect(sendCalls).toBe(1);
+
+    // 30 days later — same overdue event must NOT trigger another email
+    const run2 = await sendOverdueFinalReportReminders(sb, { nowMs: NOW + 30 * DAY });
+    expect(run2.emailsSent).toBe(0);
+    expect(run2.unitsThrottled).toBe(1);
+    expect(sendCalls).toBe(1);
+
+    // New overdue event appears — sends exactly 1 more email
+    events.push({
+      event_id: 'ev-new',
+      event_name: 'Sự kiện mới quá hạn',
+      event_date: '2026-10-01',
+      created_by: 'lcdcntt@student.ptithcm.edu.vn',
+      status: 'active',
+      semester: 'HK1',
+    });
+    const run3 = await sendOverdueFinalReportReminders(sb, { nowMs: NOW + 31 * DAY });
+    expect(run3.emailsSent).toBe(1);
+    expect(sendCalls).toBe(2);
+
+    // Subsequent run — silent again
+    const run4 = await sendOverdueFinalReportReminders(sb, { nowMs: NOW + 60 * DAY });
+    expect(run4.emailsSent).toBe(0);
+    expect(sendCalls).toBe(2);
   });
 
   test('email names the unit formally, lists programs with days late, links to the report tab, and escapes HTML', () => {
@@ -155,6 +258,7 @@ describe('Overdue final-report reminders', () => {
     expect(mail.subject).toContain('Liên Chi đoàn Khoa Công nghệ Thông tin');
     expect(mail.subject).toContain('khóa');
     expect(mail.text).toContain('trễ 89 ngày');
+    expect(mail.text).toContain('gửi 1 lần duy nhất');
     expect(mail.text).toContain('https://ptithcm.com/admin?tab=reports');
     expect(mail.html).toContain('&lt;b&gt;');
     expect(mail.html).not.toContain('<b>Khóa');
