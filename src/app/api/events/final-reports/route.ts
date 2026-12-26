@@ -5,6 +5,7 @@ import {
   listEventsWithFinalReportStatus,
   FINAL_REPORT_GRACE_DAYS,
 } from '@/lib/utils/final-report-lock';
+import { getDriveRootFolderId } from '@/lib/google-drive/client';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,11 +35,14 @@ export async function GET(req: Request) {
   ).length;
   const approvedCount = items.filter((i) => i.final_report_status === 'approved').length;
 
+  const rootFolderId = isPrivileged ? getDriveRootFolderId() : null;
+
   return NextResponse.json({
     success: true,
     data: {
       isPrivileged,
       graceDays: FINAL_REPORT_GRACE_DAYS,
+      driveRootFolderUrl: rootFolderId ? `https://drive.google.com/drive/folders/${rootFolderId}` : null,
       isLockedForNewProposal: !isPrivileged && overdueItems.length > 0,
       summary: {
         total: items.length,

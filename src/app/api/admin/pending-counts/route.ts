@@ -105,12 +105,19 @@ export async function GET() {
     });
   }
 
+  const canReviewReports = Boolean(
+    auth.isSuperAdmin || auth.tier === 'super_admin' || auth.tier === 'youth_union'
+  );
+
   const getSupabase = typeof createAdminClient === 'function' ? createAdminClient : createClient;
   const supabase = (await getSupabase()) || (await createClient());
   const data = await fetchCounts(supabase);
 
   return NextResponse.json(
-    { success: true, data },
+    {
+      success: true,
+      data: canReviewReports ? data : { ...data, pending_final_reports: 0 },
+    },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }

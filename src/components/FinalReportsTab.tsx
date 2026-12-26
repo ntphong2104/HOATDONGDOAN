@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
-import { AlertTriangleIcon, CheckCircleIcon, CheckIcon } from '@/components/icons';
+import { AlertTriangleIcon, CheckCircleIcon, CheckIcon, ExternalLinkIcon } from '@/components/icons';
 import type { FinalReportStatus } from '@/lib/types';
 
 interface FinalReportRow {
@@ -34,6 +34,7 @@ interface FinalReportRow {
 interface FinalReportsApiData {
   isPrivileged: boolean;
   graceDays: number;
+  driveRootFolderUrl?: string | null;
   isLockedForNewProposal: boolean;
   summary: {
     total: number;
@@ -260,7 +261,30 @@ export default function FinalReportsTab({
         </div>
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {templateUrl && (
+          {data.isPrivileged && data.driveRootFolderUrl && /^https:\/\//i.test(data.driveRootFolderUrl) && (
+            <a
+              href={data.driveRootFolderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                padding: '8px 13px',
+                borderRadius: 9,
+                background: 'var(--tint-green-bg)',
+                color: 'var(--status-green-text)',
+                border: '1px solid var(--tint-green-border)',
+                fontSize: 12.5,
+                fontWeight: 700,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span>Mở kho Drive gốc</span>
+              <ExternalLinkIcon size={13} />
+            </a>
+          )}
+          {templateUrl && /^https:\/\//i.test(templateUrl) && (
             <a
               href={templateUrl}
               target="_blank"

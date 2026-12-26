@@ -36,10 +36,14 @@ import { GET as getEventDetail } from '@/app/api/events/[id]/route';
 import { POST as submitReport, PATCH as reviewReport } from '@/app/api/events/[id]/final-report/route';
 import { GET as getTemplate, PUT as putTemplate } from '@/app/api/settings/final-report-template/route';
 import { GET as cronGet } from '@/app/api/cron/reconcile/route';
+import { GET as getFinalReports } from '@/app/api/events/final-reports/route';
+import { GET as getDriveBackfill } from '@/app/api/admin/drive-backfill/route';
+import { GET as getPendingCounts } from '@/app/api/admin/pending-counts/route';
 import { POST as createProposal } from '@/app/api/proposals/route';
 import { redactEventReportFields, EVENT_REPORT_PRIVATE_FIELDS } from '@/lib/utils/official-attendance';
 import { listEventsWithFinalReportStatus, resolveExactUnitName } from '@/lib/utils/final-report-lock';
 import { buildFinalReportDocumentHtml } from '@/lib/google-drive/report-doc-builder';
+import { buildFinalReportDocxBuffer } from '@/lib/google-drive/report-docx-builder';
 import { buildRawMimeMessage, sendSystemEmail } from '@/lib/utils/system-mailer';
 
 /** Chainable + thenable fake Supabase client. Ignores filters; returns the table's rows. */
@@ -431,5 +435,83 @@ describe('Document & e-mail injection', () => {
     expect(res.ok).toBe(false);
     expect(res.skipped).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('Drive root folder link & DOCX export security', () => {
+  const origRoot = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID;
+  beforeEach(() => {
+    process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID = 'SECRETROOTFOLDER12345';
+    (globalThis as any).__hddAdminPendingCounts = undefined;
+  });
+  afterEach(() => {
+    if (origRoot === undefined) delete process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID;
+    else process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID = origRoot;
+  });
+
+  test('root Drive folder URL is never exposed to units or anonymous users', async () => {
+    mockedAuth.mockResolvedValue(null);
+    expect((await getDriveBackfill()).status).toBe(401);
+    expect((await getFinalReports(req('/api/events/final-reports'))).status).toBe(401);
+
+    mockedAuth.mockResolvedValue({ email: 'lcdcntt@student.ptithcm.edu.vn', tier: 'event_admin', isEventAdmin: true });
+    mockedAdminClient.mockResolvedValue(fakeSupabase({ events: [], event_proposals: [], event_roles: [] }));
+    expect((await getDriveBackfill()).status).toBe(403);
+    const unitRes = await getFinalReports(req('/api/events/final-reports'));
+    const unitJson = await unitRes.json();
+    expect(unitJson.data.driveRootFolderUrl).toBeNull();
+    expect(JSON.stringify(unitJson)).not.toContain('SECRETROOTFOLDER12345');
+
+    mockedAuth.mockResolvedValue({ email: 'doanthanhnien@ptithcm.edu.vn', tier: 'youth_union' });
+    const adminRes = await getFinalReports(req('/api/events/final-reports'));
+    const adminJson = await adminRes.json();
+    expect(adminJson.data.driveRootFolderUrl).toBe('https://drive.google.com/drive/folders/SECRETROOTFOLDER12345');
+  });
+
+  test('pending-counts masks school-wide pending_final_reports for ordinary event_admin', async () => {
+    const sb = {
+      from: () => {
+        const api: any = {
+          select: () => api,
+          eq: () => Promise.resolve({ count: 7, error: null }),
+        };
+        return api;
+      },
+    };
+    mockedAdminClient.mockResolvedValue(sb);
+    mockedAuth.mockResolvedValue({ email: 'lcdcntt@student.ptithcm.edu.vn', tier: 'event_admin', isEventAdmin: true });
+    const unitJson = await (await getPendingCounts()).json();
+    expect(unitJson.data.pending_final_reports).toBe(0);
+
+    mockedAuth.mockResolvedValue({ email: 'doanthanhnien@ptithcm.edu.vn', tier: 'youth_union' });
+    const adminJson = await (await getPendingCounts()).json();
+    expect(adminJson.data.pending_final_reports).toBe(7);
+  });
+
+  test('DOCX builder only creates valid OOXML for https links and rejects javascript:/data:', async () => {
+    const base = {
+      eventName: 'Họp <script>alert(1)</script>',
+      organizationUnit: 'CLB Bóng Đá',
+      semester: 'HK1',
+      eventDateRange: '1/1/2026',
+      location: 'Sân trường',
+      stats: { participants: 1, volunteers: 0, organizers: 1, total: 2 },
+      summaryAndResults: 'ok',
+      strengths: 'tốt',
+      weaknesses: '',
+      lessons: 'rút kinh nghiệm',
+      reporterName: 'A',
+      reporterRole: 'B',
+    };
+    const badBuf = await buildFinalReportDocxBuffer({ ...base, mediaFolderUrl: 'javascript:alert(1)' });
+    expect(badBuf.subarray(0, 2).toString()).toBe('PK');
+    expect(badBuf.toString('latin1')).not.toContain('javascript:alert');
+
+    const goodBuf = await buildFinalReportDocxBuffer({
+      ...base,
+      mediaFolderUrl: 'https://drive.google.com/drive/folders/1AbCdEfGhIjKlMn',
+    });
+    expect(goodBuf.subarray(0, 2).toString()).toBe('PK');
+    expect(goodBuf.length).toBeGreaterThan(badBuf.length);
   });
 });

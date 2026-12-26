@@ -11,6 +11,7 @@ import {
   isDriveArchiveConfigured,
   getDriveAuthMode,
   getDriveArchiveOwnerEmail,
+  getDriveRootFolderId,
 } from '@/lib/google-drive/client';
 import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
 import type { DriveArchiveStatus } from '@/lib/types';
@@ -115,12 +116,14 @@ export async function GET() {
     }
   }
 
+  const rootFolderId = getDriveRootFolderId();
   return NextResponse.json({
     success: true,
     data: {
       configured: isDriveArchiveConfigured(),
       authMode: getDriveAuthMode(),
       archiveOwnerEmail: getDriveArchiveOwnerEmail(),
+      rootFolderUrl: rootFolderId ? `https://drive.google.com/drive/folders/${rootFolderId}` : null,
       summary: {
         totalWithPlan,
         synced,

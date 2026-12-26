@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { ExternalLinkIcon } from '@/components/icons';
 
 interface BackfillSummary {
   totalWithPlan: number;
@@ -23,6 +24,7 @@ interface BackfillStatusResponse {
   configured: boolean;
   authMode: 'oauth2' | 'service_account' | 'unconfigured';
   archiveOwnerEmail: string;
+  rootFolderUrl?: string | null;
   summary: BackfillSummary;
   failedItems: FailedItem[];
 }
@@ -182,7 +184,30 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          {statusData.rootFolderUrl && /^https:\/\//i.test(statusData.rootFolderUrl) && (
+            <a
+              href={statusData.rootFolderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                padding: '8px 12px',
+                borderRadius: 9,
+                border: '1px solid var(--tint-blue-border)',
+                background: 'var(--tint-blue-bg)',
+                color: 'var(--text-brand)',
+                fontSize: 12.5,
+                fontWeight: 700,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span>Mở kho Drive gốc</span>
+              <ExternalLinkIcon size={13} />
+            </a>
+          )}
           <button
             type="button"
             disabled={running || !configured || summary.pending === 0}
