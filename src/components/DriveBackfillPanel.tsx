@@ -290,7 +290,7 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
                 <div style={{ color: 'var(--status-amber-text)' }}>{item.error || 'Chưa sao lưu được'}</div>
               </div>
               <a
-                href={item.plan_url}
+                href={/^https?:\/\//i.test(item.plan_url) ? item.plan_url : '#'}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ color: 'var(--text-brand)', whiteSpace: 'nowrap', fontWeight: 600 }}

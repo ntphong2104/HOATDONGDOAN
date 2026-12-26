@@ -233,3 +233,33 @@ export async function resolveEventPolicyMap(
   }
   return result;
 }
+
+
+/**
+ * Fields that expose internal report links, reviewer/submitter identities or archive locations.
+ * They must only be returned to people who can manage the event.
+ */
+export const EVENT_REPORT_PRIVATE_FIELDS = [
+  'final_report_url',
+  'final_report_archived_url',
+  'final_report_archived_file_id',
+  'final_report_submitted_at',
+  'final_report_submitted_by',
+  'final_report_reviewed_at',
+  'final_report_reviewed_by',
+  'final_report_note',
+  'drive_folder_id',
+  'drive_folder_url',
+  'media_folder_url',
+  'media_archived_url',
+  'media_archived_folder_id',
+  'media_archive_error',
+] as const;
+
+export function redactEventReportFields<T extends Record<string, any>>(event: T): T {
+  const copy: Record<string, any> = { ...event };
+  for (const key of EVENT_REPORT_PRIVATE_FIELDS) {
+    if (key in copy) copy[key] = null;
+  }
+  return copy as T;
+}

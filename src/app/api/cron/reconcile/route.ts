@@ -4,6 +4,7 @@ import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { reconcileAllPastEvents } from '@/lib/utils/blacklist-reconcile';
 import { cleanupExpiredStudentEventRoles } from '@/lib/constants/event-roles-cleanup';
 import { processQueuedEventMediaArchives } from '@/lib/google-drive/media-queue';
+import { sendOverdueFinalReportReminders } from '@/lib/utils/final-report-reminders';
 
 /**
  * Cron Job: Tự động thu hồi quyền + chốt điểm danh + xử lý vi phạm
@@ -66,7 +67,17 @@ export async function GET(req: Request) {
       console.error('[CRON] Nightly media archive error:', mediaErr);
     }
 
+    // 4. Email nhắc tự động từ hệ thống cho đơn vị quá hạn nộp Báo cáo tổng kết (đang bị khóa trình kế hoạch mới)
+    let reminderResult: any = { skippedReason: 'not_run' };
+    try {
+      reminderResult = await sendOverdueFinalReportReminders(supabase);
+    } catch (reminderErr: any) {
+      console.error('[CRON] Overdue final-report reminder error:', reminderErr);
+      reminderResult = { error: reminderErr?.message || 'reminder_failed' };
+    }
+
     console.log(`[CRON] Daily job completed:`, {
+      overdueReminders: reminderResult,
       reconcile: {
         eventsProcessed: reconcileResult.totalProcessedEvents,
         totalAbsent: reconcileResult.totalAbsent,
@@ -85,6 +96,7 @@ export async function GET(req: Request) {
         reconcile: reconcileResult,
         cleanup: cleanupResult,
         mediaArchive: mediaArchiveResult,
+        overdueReminders: reminderResult,
       },
       timestamp: new Date().toISOString(),
     });

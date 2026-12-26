@@ -7,8 +7,12 @@ import { getEventMeta, saveEventMeta, invalidateEventCache } from '@/lib/constan
 import {
   verifyDriveLinkForSubmission,
   archiveDriveUrlToProjectFolder,
+  createFinalReportDocInProjectFolder,
 } from '@/lib/google-drive/archive';
+import { buildFinalReportDocumentHtml, resolveUnitDisplayName } from '@/lib/google-drive/report-doc-builder';
 import { processQueuedEventMediaArchives } from '@/lib/google-drive/media-queue';
+import { OFFICIAL_UNITS } from '@/lib/constants/units';
+import { fetchAllRows } from '@/lib/supabase/pagination';
 import {
   resolveEventAttendancePolicy,
   shouldRequireFinalReport,
@@ -183,6 +187,169 @@ export async function POST(
         ...mediaUpdateFields,
       },
       message: 'Đã gắn link thư mục Ảnh/Video minh chứng! Hệ thống sẽ tự động sao lưu ngầm về kho Drive Đoàn Trường.',
+    });
+  }
+
+  // Mode 'form': generate a standardized Google Docs file directly into Youth Union Drive
+  if (body?.mode === 'form' && body?.report_form && typeof body.report_form === 'object') {
+    const rf = body.report_form;
+    const summaryAndResults = String(rf.summaryAndResults || '').trim();
+    const strengthsAndLessons = String(rf.strengthsAndLessons || '').trim();
+    const budgetSummary = String(rf.budgetSummary || '').trim();
+    const recommendations = String(rf.recommendations || '').trim();
+    const reporterName = sanitizeInput(String(rf.reporterName || '').slice(0, 120));
+    const reporterRole = sanitizeInput(String(rf.reporterRole || '').slice(0, 120));
+
+    if (!summaryAndResults || !strengthsAndLessons) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Vui lòng nhập đầy đủ Mục II (Diễn biến & Kết quả) và Mục III (Ưu điểm, Hạn chế & Bài học kinh nghiệm).',
+        },
+        { status: 400 }
+      );
+    }
+    if (!reporterName) {
+      return NextResponse.json(
+        { success: false, error: 'Vui lòng nhập Họ tên người lập báo cáo.' },
+        { status: 400 }
+      );
+    }
+
+    // Pull live check-in stats from DB
+    const { data: checkinRows } = await fetchAllRows<any>(() =>
+      supabase.from('check_ins').select('mssv, participate_role').eq('event_id', eventId)
+    );
+    let participants = 0;
+    let volunteers = 0;
+    let organizers = 0;
+    for (const c of checkinRows || []) {
+      const r = String(c?.participate_role || 'participant');
+      if (r === 'organizer') organizers += 1;
+      else if (r === 'volunteer') volunteers += 1;
+      else participants += 1;
+    }
+
+    const orgUnit = resolveUnitDisplayName(
+      meta?.organization_unit ||
+        OFFICIAL_UNITS.find((u) => u.email.toLowerCase() === String(event.created_by || '').toLowerCase())?.name ||
+        event.created_by ||
+        'Đơn vị tổ chức'
+    );
+
+    const startVn = event.event_date ? new Date(event.event_date).toLocaleDateString('vi-VN') : '';
+    const endRaw = meta?.end_date || event.end_date || event.event_date;
+    const endVn = endRaw ? new Date(endRaw).toLocaleDateString('vi-VN') : '';
+    const dateRange = startVn && endVn && startVn !== endVn ? `${startVn} → ${endVn}` : startVn || 'Theo kế hoạch';
+
+    const html = buildFinalReportDocumentHtml({
+      eventName: event.event_name || 'Chương trình',
+      organizationUnit: orgUnit,
+      semester: event.semester || 'Năm học hiện tại',
+      eventDateRange: dateRange,
+      location: meta?.location || event.location || 'Học viện Công nghệ Bưu chính Viễn thông Cơ sở tại Thành phố Hồ Chí Minh',
+      stats: {
+        participants,
+        volunteers,
+        organizers,
+        total: participants + volunteers + organizers,
+      },
+      summaryAndResults,
+      strengthsAndLessons,
+      budgetSummary,
+      recommendations,
+      reporterName,
+      reporterRole: reporterRole || 'Người lập báo cáo',
+      mediaFolderUrl: normalizedMediaUrl || undefined,
+    });
+
+    const docRes = await createFinalReportDocInProjectFolder({
+      html,
+      semester: event.semester || 'Chưa xếp kỳ',
+      unitName: orgUnit,
+      projectTitle: event.event_name || eventId,
+      projectDate: event.event_date || undefined,
+      existingProjectFolderId: currentPolicy.drive_folder_id || null,
+    });
+
+    if (!docRes.ok || !docRes.docUrl) {
+      return NextResponse.json(
+        { success: false, error: docRes.error || 'Không thể tạo file Google Docs lúc này.' },
+        { status: 500 }
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    const unitRequiresReport = shouldRequireFinalReport({
+      metaUnit: meta?.organization_unit,
+      creatorEmail: event.created_by,
+      isSupportEvent: Boolean(meta?.is_support_event),
+    });
+    const nextStatus = unitRequiresReport ? 'submitted' : 'not_required';
+    const nextFinalized = unitRequiresReport ? Boolean(currentPolicy.attendance_finalized) : true;
+
+    const metaUpdate = {
+      requires_final_report: unitRequiresReport,
+      final_report_status: nextStatus as 'submitted' | 'not_required',
+      final_report_url: docRes.docUrl,
+      final_report_archived_url: docRes.docUrl,
+      final_report_archived_file_id: docRes.docId || null,
+      drive_folder_id: docRes.folderId || currentPolicy.drive_folder_id || null,
+      drive_folder_url: docRes.folderUrl || currentPolicy.drive_folder_url || null,
+      final_report_submitted_at: nowIso,
+      final_report_submitted_by: auth.email,
+      final_report_note: note || null,
+      attendance_finalized: nextFinalized,
+      attendance_finalized_at: nextFinalized ? currentPolicy.attendance_finalized_at || nowIso : null,
+      ...mediaUpdateFields,
+    };
+
+    await saveEventMeta(supabase, eventId, metaUpdate);
+    invalidateEventCache(eventId);
+
+    const sqlUpdate = { ...metaUpdate } as Record<string, any>;
+    delete sqlUpdate.media_folder_url;
+    delete sqlUpdate.media_archive_status;
+    delete sqlUpdate.media_archive_error;
+    try {
+      await supabase.from('events').update(sqlUpdate).eq('event_id', eventId);
+    } catch {}
+
+    if (unitRequiresReport) {
+      void (async () => {
+        try {
+          const [roles, { data: supers }] = await Promise.all([
+            getStoredOfficerRoles(supabase).catch(() => []),
+            supabase.from('super_admins').select('email'),
+          ]);
+          const reviewerEmails = [
+            ROOT_SUPER_ADMIN,
+            ...(supers || []).map((s: any) => s.email),
+            ...(roles || [])
+              .filter((r: any) => {
+                const t = r.role_tier || r.tier;
+                return t === 'super_admin' || t === 'youth_union';
+              })
+              .map((r: any) => r.email),
+          ].filter(Boolean);
+          await notifyUsersByEmail(supabase, reviewerEmails, {
+            title: '📋 Báo cáo tổng kết mới cần BCH kiểm tra',
+            body: `${orgUnit} vừa soạn & nộp Báo cáo tổng kết (Google Docs) cho "${event.event_name}".`,
+            url: `/admin/events/${eventId}`,
+            tag: `final-report-submitted-${eventId}`,
+          });
+        } catch {}
+      })();
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        event_id: eventId,
+        ...metaUpdate,
+        generated_doc_url: docRes.docUrl,
+      },
+      message: 'Đã tự động tạo file Google Docs chuẩn mẫu trong kho Drive Đoàn Trường và gửi BCH kiểm tra!',
     });
   }
 

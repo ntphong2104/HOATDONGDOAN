@@ -572,31 +572,47 @@ export default function FinalReportsTab({
                     )}
 
                     {!isApproved && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isEditingThis) {
-                            setOpenSubmitId(null);
-                          } else {
-                            setOpenSubmitId(item.event_id);
-                            setReportDraft(item.final_report_url || '');
-                            setMediaDraft(item.media_folder_url || '');
-                            setNoteDraft('');
-                          }
-                        }}
-                        style={{
-                          padding: '7px 12px',
-                          borderRadius: 8,
-                          border: 'none',
-                          background: '#0f766e',
-                          color: '#fff',
-                          fontSize: 12,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {isEditingThis ? 'Đóng' : isSubmitted ? 'Cập nhật BCTK' : 'Nộp BCTK'}
-                      </button>
+                      <>
+                        <Link
+                          href={`/admin/events/${item.event_id}/report`}
+                          style={{
+                            padding: '7px 12px',
+                            borderRadius: 8,
+                            background: '#2563eb',
+                            color: '#ffffff',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            textDecoration: 'none',
+                          }}
+                        >
+                          Soạn BCTK (tạo Docs)
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditingThis) {
+                              setOpenSubmitId(null);
+                            } else {
+                              setOpenSubmitId(item.event_id);
+                              setReportDraft(item.final_report_url || '');
+                              setMediaDraft(item.media_folder_url || '');
+                              setNoteDraft('');
+                            }
+                          }}
+                          style={{
+                            padding: '7px 11px',
+                            borderRadius: 8,
+                            border: '1px solid var(--border-strong)',
+                            background: 'var(--bg-subtle)',
+                            color: 'var(--text-primary)',
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {isEditingThis ? 'Đóng' : 'Hoặc dán link Drive'}
+                        </button>
+                      </>
                     )}
 
                     {data.isPrivileged && isSubmitted && (

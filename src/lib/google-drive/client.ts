@@ -293,3 +293,60 @@ export async function listFolderChildren(
 }
 
 export const DRIVE_FOLDER_MIME_TYPE = FOLDER_MIME_TYPE;
+
+/**
+ * Creates a native Google Docs file directly in a target Drive folder by uploading
+ * styled HTML via multipart upload (`mimeType: application/vnd.google-apps.document`).
+ * Google Drive automatically converts the HTML into an editable Google Doc.
+ */
+export async function createGoogleDocFromHtml(params: {
+  title: string;
+  html: string;
+  parentId: string;
+}): Promise<{ id: string; webViewLink: string }> {
+  const token = await fetchAccessToken();
+  const boundary = `hdd_doc_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  const metadata = JSON.stringify({
+    name: params.title.trim().slice(0, 180),
+    mimeType: 'application/vnd.google-apps.document',
+    parents: [params.parentId],
+  });
+
+  const multipartBody =
+    `--${boundary}\r\n` +
+    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    `${metadata}\r\n` +
+    `--${boundary}\r\n` +
+    `Content-Type: text/html; charset=UTF-8\r\n\r\n` +
+    `${params.html}\r\n` +
+    `--${boundary}--`;
+
+  const res = await fetch(
+    `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=${encodeURIComponent(
+      'id,webViewLink'
+    )}&supportsAllDrives=true`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': `multipart/related; boundary=${boundary}`,
+      },
+      body: multipartBody,
+    }
+  );
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.id) {
+    const errMsg =
+      data?.error?.message ||
+      (typeof data?.error === 'string' ? data.error : `Drive upload HTTP ${res.status}`);
+    const err: Error & { status?: number } = new Error(errMsg);
+    err.status = res.status;
+    throw err;
+  }
+
+  return {
+    id: data.id,
+    webViewLink: data.webViewLink || `https://docs.google.com/document/d/${data.id}/edit`,
+  };
+}

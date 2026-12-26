@@ -17,13 +17,42 @@ import {
   invalidateEventCache,
   type EventMeta,
 } from '@/lib/constants/event-meta-store';
-import { resolveEventAttendancePolicy } from '@/lib/utils/official-attendance';
+import { resolveEventAttendancePolicy, redactEventReportFields } from '@/lib/utils/official-attendance';
 import { resolveCatchupFinalReportState } from '@/lib/utils/final-report-lock';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 const CACHE_TTL_MS = 5000; // 5 giây (trên server, tự xoá ngay khi có thay đổi)
+
+/**
+ * The event detail endpoint is reachable without login (public registration pages), so internal
+ * report/archive fields are only included for users who can manage the event.
+ */
+async function respondWithViewerScope(
+  eventId: string,
+  enriched: Record<string, any>,
+  cacheState: 'HIT' | 'MISS'
+) {
+  let canSeePrivate = false;
+  try {
+    const auth = await getAuthContext();
+    if (auth) {
+      const getSb = typeof createAdminClient === 'function' ? createAdminClient : createClient;
+      const sb = (await getSb()) || (await createClient());
+      canSeePrivate = await canManageEvent(auth, eventId, enriched.created_by, sb);
+    }
+  } catch {
+    canSeePrivate = false;
+  }
+  const payload = canSeePrivate ? enriched : redactEventReportFields(enriched);
+  return NextResponse.json({ success: true, data: payload }, {
+    headers: {
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'X-Cache': cacheState,
+    },
+  });
+}
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
@@ -32,12 +61,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // Check shared server cache first
   const cachedData = getCachedEventResponse(eventId, CACHE_TTL_MS);
   if (cachedData) {
-    return NextResponse.json({ success: true, data: cachedData }, {
-      headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-        'X-Cache': 'HIT',
-      },
-    });
+    return respondWithViewerScope(eventId, cachedData, 'HIT');
   }
 
   const getSupabase = typeof createAdminClient === 'function' ? createAdminClient : createClient;
@@ -114,12 +138,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   setCachedEventResponse(eventId, enriched);
 
-  return NextResponse.json({ success: true, data: enriched }, {
-    headers: {
-      'Cache-Control': 'no-store, no-cache, must-revalidate',
-      'X-Cache': 'MISS',
-    },
-  });
+  return respondWithViewerScope(eventId, enriched, 'MISS');
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {

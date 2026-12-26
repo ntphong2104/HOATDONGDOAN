@@ -15,6 +15,7 @@ import {
   findOrCreateFolder,
   copyDriveFile,
   listFolderChildren,
+  createGoogleDocFromHtml,
   DRIVE_FOLDER_MIME_TYPE,
 } from '@/lib/google-drive/client';
 import type { DriveArchiveStatus } from '@/lib/types';
@@ -504,6 +505,82 @@ export async function archiveMediaFolderLowPriority(
       totalArchivedCount: 0,
       hasMore: false,
       error: message,
+    };
+  }
+}
+
+/**
+ * Generates a native Google Docs file from standardized HTML directly inside
+ * the project's `02_BaoCaoTongKet` folder on the Youth Union Google Drive.
+ */
+export async function createFinalReportDocInProjectFolder(params: {
+  html: string;
+  semester?: string | null;
+  unitName?: string | null;
+  projectTitle: string;
+  projectDate?: string | null;
+  existingProjectFolderId?: string | null;
+}): Promise<{
+  ok: boolean;
+  folderId?: string;
+  folderUrl?: string;
+  docId?: string;
+  docUrl?: string;
+  error?: string;
+}> {
+  const rootFolderId = getDriveRootFolderId();
+  if (!isDriveArchiveConfigured() || !rootFolderId) {
+    return {
+      ok: false,
+      error: 'Hệ thống chưa cấu hình Google Drive API trên server nên chưa thể tạo file Google Docs tự động.',
+    };
+  }
+
+  try {
+    let projectFolderId = params.existingProjectFolderId || '';
+    let projectFolderUrl = projectFolderId
+      ? `https://drive.google.com/drive/folders/${projectFolderId}`
+      : '';
+
+    if (!projectFolderId) {
+      const semesterFolder = await findOrCreateFolder(
+        sanitizeDriveSegment(params.semester, 'Chua_Xep_Ky'),
+        rootFolderId
+      );
+      const unitFolder = await findOrCreateFolder(
+        sanitizeDriveSegment(params.unitName, 'Don_Vi_Khac'),
+        semesterFolder.id
+      );
+      const datePrefix = (params.projectDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
+      const projectFolderName = `${datePrefix}_${sanitizeDriveSegment(params.projectTitle, 'Du_An')}`;
+      const projectFolder = await findOrCreateFolder(projectFolderName, unitFolder.id);
+      projectFolderId = projectFolder.id;
+      projectFolderUrl = projectFolder.webViewLink;
+    }
+
+    const reportFolder = await findOrCreateFolder('02_BaoCaoTongKet', projectFolderId);
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const unitTag = sanitizeDriveSegment(params.unitName, 'DonVi').slice(0, 30);
+    const titleTag = sanitizeDriveSegment(params.projectTitle, 'SuKien').slice(0, 50);
+    const docTitle = `[${unitTag}]_[BCTK]_${stamp}_${titleTag}`;
+
+    const created = await createGoogleDocFromHtml({
+      title: docTitle,
+      html: params.html,
+      parentId: reportFolder.id,
+    });
+
+    return {
+      ok: true,
+      folderId: projectFolderId,
+      folderUrl: projectFolderUrl,
+      docId: created.id,
+      docUrl: created.webViewLink,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err?.message || 'Không thể tạo file Google Docs báo cáo tổng kết lúc này.',
     };
   }
 }

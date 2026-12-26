@@ -5,6 +5,7 @@ import {
   isEventAttendanceOfficial,
 } from '@/lib/utils/official-attendance';
 import { resolveCatchupFinalReportState } from '@/lib/utils/final-report-lock';
+import { buildFinalReportDocumentHtml } from '@/lib/google-drive/report-doc-builder';
 import { POST as submitFinalReport, PATCH as reviewFinalReport } from '@/app/api/events/[id]/final-report/route';
 import { GET as getBackfill, POST as postBackfill } from '@/app/api/admin/drive-backfill/route';
 import { POST as verifyDrive } from '@/app/api/drive/verify/route';
@@ -180,6 +181,41 @@ describe('Official Attendance Gate Policy (ĐTN Exemption & Final Report Require
     });
     expect(dtnEvent.requires_final_report).toBe(false);
     expect(dtnEvent.is_overdue).toBe(false);
+  });
+});
+
+describe('Final Report document template', () => {
+  const baseForm = {
+    eventName: 'Họp BCH Khóa 2026',
+    semester: 'HK1 2026-2027',
+    eventDateRange: '23/09/2026',
+    location: 'Hội trường 2A08',
+    stats: { participants: 10, volunteers: 3, organizers: 2, total: 15 },
+    summaryAndResults: 'Chương trình diễn ra thành công.',
+    strengthsAndLessons: 'Ưu điểm: tổ chức tốt.',
+    reporterName: 'Nguyễn Văn A',
+    reporterRole: 'Bí thư',
+  };
+
+  test('shows a formal unit name instead of the account email', () => {
+    const html = buildFinalReportDocumentHtml({
+      ...baseForm,
+      organizationUnit: 'lcdcntt@student.ptithcm.edu.vn',
+    });
+    expect(html).not.toContain('@student.ptithcm.edu.vn');
+    expect(html).toContain('LIÊN CHI ĐOÀN KHOA CÔNG NGHỆ THÔNG TIN');
+    expect(html).toContain('Liên Chi đoàn Khoa Công nghệ Thông tin');
+  });
+
+  test('expands CLB abbreviation and escapes HTML in user-typed content', () => {
+    const html = buildFinalReportDocumentHtml({
+      ...baseForm,
+      organizationUnit: 'CLB An toàn Thông tin',
+      summaryAndResults: '<script>alert(1)</script>',
+    });
+    expect(html).toContain('CÂU LẠC BỘ AN TOÀN THÔNG TIN');
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;script&gt;');
   });
 });
 

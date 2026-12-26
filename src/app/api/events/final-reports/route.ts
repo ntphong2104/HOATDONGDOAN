@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
-import { resolveUnitForUser } from '@/lib/constants/units';
 import {
   listEventsWithFinalReportStatus,
   FINAL_REPORT_GRACE_DAYS,
@@ -22,11 +21,9 @@ export async function GET(req: Request) {
   const mineOnly = searchParams.get('mine') === '1';
 
   const supabase = (await createAdminClient()) || (await createClient());
-  const resolvedUnit = resolveUnitForUser(auth);
 
   const items = await listEventsWithFinalReportStatus(supabase, {
     onlyForEmail: !isPrivileged || mineOnly ? auth.email : null,
-    onlyForUnit: !isPrivileged || mineOnly ? resolvedUnit.unitName : null,
     includeExemptDtn: false,
   });
 

@@ -434,34 +434,35 @@ export async function POST(req: Request) {
 
     // Enforce 5-day post-event Final Report lock for non-privileged units (before inserting proposal)
     if (!isPrivileged) {
+      let overdueReports: Awaited<ReturnType<typeof getOverdueFinalReportsForUnit>> = [];
       try {
-        const overdueReports = await getOverdueFinalReportsForUnit(supabase, {
+        overdueReports = await getOverdueFinalReportsForUnit(supabase, {
           email: auth.email,
           organizationUnit: finalOrganizationUnit,
           isPrivileged: false,
         });
-        if (overdueReports.length > 0) {
-          const preview = overdueReports
-            .slice(0, 3)
-            .map((e) => `"${e.event_name}" (trễ ${e.days_since_end - FINAL_REPORT_GRACE_DAYS} ngày)`)
-            .join(', ');
-          return NextResponse.json(
-            {
-              success: false,
-              error: `Đơn vị đang bị tạm khóa nộp kế hoạch mới do có ${overdueReports.length} chương trình đã kết thúc quá ${FINAL_REPORT_GRACE_DAYS} ngày nhưng chưa nộp Báo cáo tổng kết: ${preview}. Vui lòng vào mục "Báo cáo tổng kết" nộp đầy đủ để tự động mở khóa.`,
-              code: 'OVERDUE_FINAL_REPORT_LOCK',
-              overdueEvents: overdueReports.map((e) => ({
-                event_id: e.event_id,
-                event_name: e.event_name,
-                end_date: e.end_date,
-                days_since_end: e.days_since_end,
-              })),
-            },
-            { status: 403 }
-          );
-        }
-      } catch {
-        // Resilient fallback if DB is unreachable or mocked in unit tests
+      } catch (lockErr) {
+        console.error('Error checking overdue final reports for proposal lock:', lockErr);
+      }
+      if (overdueReports.length > 0) {
+        const preview = overdueReports
+          .slice(0, 3)
+          .map((e) => `"${e.event_name}" (trễ ${e.days_since_end - FINAL_REPORT_GRACE_DAYS} ngày)`)
+          .join(', ');
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Đơn vị đang bị tạm khóa nộp kế hoạch mới do có ${overdueReports.length} chương trình đã kết thúc quá ${FINAL_REPORT_GRACE_DAYS} ngày nhưng chưa nộp Báo cáo tổng kết: ${preview}. Vui lòng vào mục "Báo cáo tổng kết" nộp đầy đủ để tự động mở khóa.`,
+            code: 'OVERDUE_FINAL_REPORT_LOCK',
+            overdueEvents: overdueReports.map((e) => ({
+              event_id: e.event_id,
+              event_name: e.event_name,
+              end_date: e.end_date,
+              days_since_end: e.days_since_end,
+            })),
+          },
+          { status: 403 }
+        );
       }
     }
 

@@ -8,6 +8,7 @@ import { saveEventMeta, invalidateEventCache, type EventMeta } from '@/lib/const
 import { isDriveArchiveConfigured } from '@/lib/google-drive/client';
 import { archiveMediaFolderLowPriority } from '@/lib/google-drive/archive';
 import { notifyUsersByEmail } from '@/lib/utils/web-push';
+import { sendSystemEmail } from '@/lib/utils/system-mailer';
 import { OFFICIAL_UNITS } from '@/lib/constants/units';
 
 export interface MediaQueueRunSummary {
@@ -148,24 +149,14 @@ export async function processQueuedEventMediaArchives(
           tag: `media-archive-failed-${eventId}`,
         }).catch(() => {});
 
-        const resendKey = process.env.RESEND_API_KEY?.trim();
-        const emailFrom =
-          process.env.EMAIL_FROM?.trim() || 'Đoàn TN PTIT HCM <no-reply@ptithcm.com>';
-        if (resendKey) {
-          void fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${resendKey}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              from: emailFrom,
-              to: recipients,
-              subject: `[HOATDONGDOAN] Lỗi sao lưu kho ảnh sự kiện "${evName}"`,
-              text: `Chào đơn vị,\n\nHệ thống sao lưu tự động lúc 02:00 đêm không thể truy cập thư mục Ảnh/Video minh chứng của sự kiện "${evName}".\n\nLý do: ${errText}\n\nVui lòng mở quyền "Bất kỳ ai có đường liên kết đều có thể xem" hoặc chia sẻ quyền Xem cho email doanthanhnien@ptithcm.edu.vn, sau đó cập nhật lại link tại trang quản lý sự kiện.\n\nTrân trọng,\nĐoàn TNCS Học Viện Cơ Sở TP.HCM`,
-            }),
-          }).catch(() => {});
-        }
+        void sendSystemEmail({
+          to: recipients,
+          subject: `[Hoạt động Đoàn] Lỗi sao lưu kho ảnh sự kiện "${evName}"`,
+          text:
+            `Chào đơn vị,\n\nHệ thống sao lưu tự động không thể truy cập thư mục Ảnh/Video minh chứng của sự kiện "${evName}".\n\n` +
+            `Lý do: ${errText}\n\nVui lòng mở quyền "Bất kỳ ai có đường liên kết đều có thể xem" hoặc chia sẻ quyền Xem cho email doanthanhnien@ptithcm.edu.vn, ` +
+            `sau đó cập nhật lại link tại trang quản lý sự kiện.\n\nTrân trọng,\nĐoàn TNCS Học viện Công nghệ Bưu chính Viễn thông Cơ sở tại Thành phố Hồ Chí Minh`,
+        }).catch(() => {});
       }
     }
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
 import type { Event, FinalReportStatus } from '@/lib/types';
 
@@ -283,6 +284,22 @@ export default function EventFinalReportPanel({
         </div>
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          {status !== 'not_required' && status !== 'approved' && (
+            <Link
+              href={`/admin/events/${event.event_id}/report`}
+              style={{
+                padding: '7px 12px',
+                borderRadius: 8,
+                background: '#2563eb',
+                color: '#ffffff',
+                fontSize: 12,
+                fontWeight: 700,
+                textDecoration: 'none',
+              }}
+            >
+              Soạn BCTK (tạo Google Docs) →
+            </Link>
+          )}
           {templateUrl && (
             <a
               href={templateUrl}

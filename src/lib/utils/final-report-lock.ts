@@ -17,11 +17,20 @@ import {
 import { getEventMetaBatch } from '@/lib/constants/event-meta-store';
 import { getStoredOfficerRoles } from '@/lib/constants/officers-store';
 import { buildSchoolYouthUnionEmailSet } from '@/lib/utils/ranking-scope';
-import { OFFICIAL_UNITS } from '@/lib/constants/units';
+import { OFFICIAL_UNITS, EMAIL_TO_UNIT } from '@/lib/constants/units';
 import { fetchAllRows } from '@/lib/supabase/pagination';
 import type { FinalReportStatus } from '@/lib/types';
 
 export const FINAL_REPORT_GRACE_DAYS = 5;
+
+/** Returns the unit name only when `email` is an exact official unit account; otherwise ''. */
+export function resolveExactUnitName(email: string | null | undefined): string {
+  const lower = String(email || '').trim().toLowerCase();
+  if (!lower) return '';
+  const mapped = (EMAIL_TO_UNIT as Record<string, string>)[lower];
+  if (mapped) return mapped;
+  return OFFICIAL_UNITS.find((u) => u.email.toLowerCase() === lower)?.name || '';
+}
 
 export interface EventFinalReportSummaryItem {
   event_id: string;
@@ -137,7 +146,6 @@ export async function listEventsWithFinalReportStatus(
   supabase: any,
   options?: {
     onlyForEmail?: string | null;
-    onlyForUnit?: string | null;
     includeExemptDtn?: boolean;
   }
 ): Promise<EventFinalReportSummaryItem[]> {
@@ -168,7 +176,9 @@ export async function listEventsWithFinalReportStatus(
 
   let allowedEventIds: Set<string> | null = null;
   const emailLower = (options?.onlyForEmail || '').trim().toLowerCase();
-  const unitLower = (options?.onlyForUnit || '').trim().toLowerCase();
+  // SECURITY: only an EXACT official unit account maps to a unit. Never trust fuzzy/default unit
+  // resolution here — it falls back to "LCĐ Khoa CNTT" for ordinary users and would leak that unit's reports.
+  const unitLower = resolveExactUnitName(emailLower).toLowerCase();
 
   if (emailLower) {
     allowedEventIds = new Set<string>();
@@ -281,7 +291,6 @@ export async function getOverdueFinalReportsForUnit(
   if (params.isPrivileged) return [];
   const items = await listEventsWithFinalReportStatus(supabase, {
     onlyForEmail: params.email,
-    onlyForUnit: params.organizationUnit || null,
     includeExemptDtn: false,
   });
   return items.filter((item) => item.is_overdue);
