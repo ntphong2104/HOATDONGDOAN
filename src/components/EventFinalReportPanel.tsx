@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
 import type { Event, FinalReportStatus } from '@/lib/types';
 
@@ -49,7 +49,55 @@ export default function EventFinalReportPanel({
   const [submitting, setSubmitting] = useState(false);
   const [submittingMedia, setSubmittingMedia] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [templateUrl, setTemplateUrl] = useState('');
+  const [templateDraft, setTemplateDraft] = useState('');
+  const [editingTemplate, setEditingTemplate] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/settings/final-report-template', { cache: 'no-store' });
+        const json = await res.json();
+        if (!cancelled && json?.success && typeof json.data?.url === 'string') {
+          setTemplateUrl(json.data.url);
+          setTemplateDraft(json.data.url);
+        }
+      } catch {
+        // ignore
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSaveTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMessage(null);
+    setSavingTemplate(true);
+    try {
+      const res = await fetch('/api/settings/final-report-template', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: templateDraft.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setMessage({ type: 'err', text: json?.error || 'Không thể lưu link mẫu báo cáo' });
+        return;
+      }
+      setTemplateUrl(json.data?.url || '');
+      setEditingTemplate(false);
+      setMessage({ type: 'ok', text: json.message || 'Đã cập nhật link mẫu báo cáo!' });
+    } catch (err: any) {
+      setMessage({ type: 'err', text: err?.message || 'Lỗi kết nối' });
+    } finally {
+      setSavingTemplate(false);
+    }
+  };
 
   const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -234,7 +282,44 @@ export default function EventFinalReportPanel({
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          {templateUrl && (
+            <a
+              href={templateUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                padding: '7px 12px',
+                borderRadius: 8,
+                background: 'var(--tint-blue-bg)',
+                color: 'var(--text-brand)',
+                border: '1px solid var(--tint-blue-border)',
+                fontSize: 12,
+                fontWeight: 700,
+                textDecoration: 'none',
+              }}
+            >
+              Mẫu Báo cáo tổng kết ↗
+            </a>
+          )}
+          {canReview && (
+            <button
+              type="button"
+              onClick={() => setEditingTemplate((v) => !v)}
+              style={{
+                padding: '6px 10px',
+                borderRadius: 8,
+                border: '1px solid var(--border-strong)',
+                background: 'var(--bg-subtle)',
+                color: 'var(--text-muted)',
+                fontSize: 11.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {editingTemplate ? 'Đóng' : templateUrl ? 'Sửa link mẫu' : '+ Gắn link mẫu BCTK'}
+            </button>
+          )}
           {effectiveReportUrl && (
             <a
               href={effectiveReportUrl}
@@ -299,6 +384,55 @@ export default function EventFinalReportPanel({
           )}
         </div>
       </div>
+
+      {canReview && editingTemplate && (
+        <form
+          onSubmit={handleSaveTemplate}
+          style={{
+            marginTop: 10,
+            padding: '10px 12px',
+            borderRadius: 9,
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border-color)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            alignItems: 'center',
+          }}
+        >
+          <input
+            type="url"
+            value={templateDraft}
+            onChange={(e) => setTemplateDraft(e.target.value)}
+            placeholder="Dán link Google Docs / Drive Mẫu Báo cáo tổng kết chuẩn của Đoàn Trường..."
+            style={{
+              flex: '1 1 280px',
+              padding: '7px 10px',
+              borderRadius: 8,
+              border: '1px solid var(--border-strong)',
+              background: 'var(--bg-surface)',
+              color: 'var(--text-primary)',
+              fontSize: 12.5,
+            }}
+          />
+          <button
+            type="submit"
+            disabled={savingTemplate}
+            style={{
+              padding: '7px 12px',
+              borderRadius: 8,
+              border: 'none',
+              background: '#2563eb',
+              color: '#ffffff',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: savingTemplate ? 'wait' : 'pointer',
+            }}
+          >
+            {savingTemplate ? 'Đang lưu...' : 'Lưu link mẫu'}
+          </button>
+        </form>
+      )}
 
       {event.final_report_note && (
         <div

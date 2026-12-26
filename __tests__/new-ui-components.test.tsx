@@ -43,7 +43,10 @@ describe('New UI Components — EventFinalReportPanel & DriveBackfillPanel', () 
     fireEvent.click(screen.getByRole('button', { name: /Nộp Báo cáo tổng kết/i }));
 
     expect(await screen.findByText(/Không chấp nhận link ngoài/i)).toBeInTheDocument();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalledWith(
+      '/api/events/ev-lcd-1/final-report',
+      expect.anything()
+    );
   });
 
   test('EventFinalReportPanel allows Youth Union to confirm submitted report and finalize attendance', async () => {
