@@ -16,7 +16,7 @@ import {
 } from '@/lib/utils/ranking-scope';
 import type { OfficerRoleItem } from '@/lib/constants/officers-store';
 import { getEventMetaBatch, type EventMeta } from '@/lib/constants/event-meta-store';
-import type { FinalReportStatus } from '@/lib/types';
+import type { FinalReportStatus, MediaArchiveStatus } from '@/lib/types';
 
 export interface ResolvedEventAttendancePolicy {
   requires_final_report: boolean;
@@ -33,6 +33,13 @@ export interface ResolvedEventAttendancePolicy {
   final_report_note: string | null;
   drive_folder_id: string | null;
   drive_folder_url: string | null;
+  media_folder_url: string | null;
+  media_archived_url: string | null;
+  media_archived_folder_id: string | null;
+  media_archive_status: MediaArchiveStatus;
+  media_archived_count: number;
+  media_archive_error: string | null;
+  media_archived_at: string | null;
 }
 
 /**
@@ -156,6 +163,17 @@ export function resolveEventAttendancePolicy(
     final_report_note: event?.final_report_note ?? meta?.final_report_note ?? null,
     drive_folder_id: event?.drive_folder_id ?? meta?.drive_folder_id ?? null,
     drive_folder_url: event?.drive_folder_url ?? meta?.drive_folder_url ?? null,
+    media_folder_url: event?.media_folder_url ?? meta?.media_folder_url ?? null,
+    media_archived_url: event?.media_archived_url ?? meta?.media_archived_url ?? null,
+    media_archived_folder_id:
+      event?.media_archived_folder_id ?? meta?.media_archived_folder_id ?? null,
+    media_archive_status:
+      (event?.media_archive_status as MediaArchiveStatus | undefined) ??
+      (meta?.media_archive_status as MediaArchiveStatus | undefined) ??
+      ((event?.media_folder_url ?? meta?.media_folder_url) ? 'queued' : 'none'),
+    media_archived_count: Number(event?.media_archived_count ?? meta?.media_archived_count ?? 0),
+    media_archive_error: event?.media_archive_error ?? meta?.media_archive_error ?? null,
+    media_archived_at: event?.media_archived_at ?? meta?.media_archived_at ?? null,
   };
 }
 

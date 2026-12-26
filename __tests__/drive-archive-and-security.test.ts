@@ -2,6 +2,7 @@ import { parseGoogleDriveUrl, isValidGoogleDriveUrl } from '@/lib/google-drive/u
 import {
   verifyDriveLinkForSubmission,
   archiveDriveUrlToProjectFolder,
+  archiveMediaFolderLowPriority,
   sanitizeDriveSegment,
 } from '@/lib/google-drive/archive';
 
@@ -218,5 +219,75 @@ describe('Google Drive Verification & Archiving (Mocked Drive API)', () => {
     expect(res.folderId).toBe('folder_3'); // Semester (1) -> Unit (2) -> Project (3) -> 01_KeHoach (4)
     expect(createdFolders).toBe(4);
     expect(res.copiedCount).toBe(1);
+  });
+
+  test('archiveMediaFolderLowPriority skips existing files and returns partial when hitting maxFilesPerRun', async () => {
+    const copiedNames: string[] = [];
+    global.fetch = jest.fn(async (url: any, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes('oauth2.googleapis.com/token')) {
+        return mockJsonRes({ access_token: 'tok_123', expires_in: 3600 }, 200);
+      }
+      if (u.includes('/files/1MediaFolder123456789?')) {
+        return mockJsonRes(
+          {
+            id: '1MediaFolder123456789',
+            name: 'AnhSuKien',
+            mimeType: 'application/vnd.google-apps.folder',
+            trashed: false,
+          },
+          200
+        );
+      }
+      // Folder search (03_AnhMinhChung)
+      if (u.includes('application%2Fvnd.google-apps.folder') && u.includes('/files?q=')) {
+        return mockJsonRes(
+          { files: [{ id: 'dst_media_03', webViewLink: 'https://drive.google.com/drive/folders/dst_media_03' }] },
+          200
+        );
+      }
+      // List source folder children (3 photos)
+      if (u.includes('1MediaFolder123456789') && u.includes('in%20parents')) {
+        return mockJsonRes(
+          {
+            files: [
+              { id: 'img1', name: 'IMG_01.jpg', mimeType: 'image/jpeg', capabilities: { canCopy: true } },
+              { id: 'img2', name: 'IMG_02.jpg', mimeType: 'image/jpeg', capabilities: { canCopy: true } },
+              { id: 'img3', name: 'IMG_03.jpg', mimeType: 'image/jpeg', capabilities: { canCopy: true } },
+            ],
+          },
+          200
+        );
+      }
+      // List destination folder children (IMG_01.jpg already archived from previous night)
+      if (u.includes('dst_media_03') && u.includes('in%20parents')) {
+        return mockJsonRes(
+          {
+            files: [{ id: 'old1', name: 'IMG_01.jpg', mimeType: 'image/jpeg' }],
+          },
+          200
+        );
+      }
+      if (u.includes('/copy') && init?.method === 'POST') {
+        const payload = JSON.parse(String(init.body || '{}'));
+        copiedNames.push(payload.name);
+        return mockJsonRes({ id: `cp_${copiedNames.length}`, webViewLink: 'https://drive.google.com/file/d/cp/view' }, 200);
+      }
+      return mockJsonRes({ files: [] }, 200);
+    }) as any;
+
+    const res = await archiveMediaFolderLowPriority({
+      rawUrl: 'https://drive.google.com/drive/folders/1MediaFolder123456789',
+      projectTitle: 'Hội thảo AI',
+      existingProjectFolderId: 'existing_proj_1',
+      maxFilesPerRun: 1,
+      throttleMs: 0,
+    });
+
+    expect(res.status).toBe('partial');
+    expect(res.hasMore).toBe(true);
+    expect(res.copiedThisRun).toBe(1);
+    expect(copiedNames).toEqual(['IMG_02.jpg']); // Skipped IMG_01.jpg, stopped at maxFilesPerRun=1
+    expect(res.totalArchivedCount).toBe(2); // 1 existing + 1 newly copied
   });
 });

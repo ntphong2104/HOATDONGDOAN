@@ -295,3 +295,215 @@ export async function archiveDriveUrlToProjectFolder(
     };
   }
 }
+
+export interface LowPriorityMediaArchiveParams {
+  rawUrl: string;
+  semester?: string | null;
+  unitName?: string | null;
+  projectTitle: string;
+  projectDate?: string | null;
+  existingProjectFolderId?: string | null;
+  maxFilesPerRun?: number;
+  maxDurationMs?: number;
+  throttleMs?: number;
+}
+
+export interface LowPriorityMediaArchiveResult {
+  status: 'synced' | 'partial' | 'failed' | 'none';
+  folderId?: string;
+  folderUrl?: string;
+  mediaFolderId?: string;
+  mediaFolderUrl?: string;
+  copiedThisRun: number;
+  totalArchivedCount: number;
+  hasMore: boolean;
+  error?: string;
+}
+
+function sleepMs(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Low-priority, resumable media folder archiver designed for nightly cron runs (02:00 VN).
+ * - Copies 1 file at a time with gentle throttling (`throttleMs`) to preserve CPU/RAM/quota.
+ * - Deduplicates by filename in the destination folder so interrupted or large (>120 files)
+ *   folders resume seamlessly across subsequent nightly runs without duplicating files.
+ */
+export async function archiveMediaFolderLowPriority(
+  params: LowPriorityMediaArchiveParams
+): Promise<LowPriorityMediaArchiveResult> {
+  const rawUrl = String(params.rawUrl || '').trim();
+  if (!rawUrl) {
+    return { status: 'none', copiedThisRun: 0, totalArchivedCount: 0, hasMore: false };
+  }
+
+  const parsed = parseGoogleDriveUrl(rawUrl);
+  if (!parsed.valid) {
+    return {
+      status: 'failed',
+      copiedThisRun: 0,
+      totalArchivedCount: 0,
+      hasMore: false,
+      error: parsed.error,
+    };
+  }
+
+  const rootFolderId = getDriveRootFolderId();
+  if (!isDriveArchiveConfigured() || !rootFolderId) {
+    return {
+      status: 'failed',
+      copiedThisRun: 0,
+      totalArchivedCount: 0,
+      hasMore: false,
+      error: 'Chưa cấu hình Google Drive API trên server.',
+    };
+  }
+
+  const maxFilesPerRun = Math.max(1, params.maxFilesPerRun ?? 120);
+  const maxDurationMs = Math.max(5_000, params.maxDurationMs ?? 35_000);
+  const throttleMs = params.throttleMs ?? 200;
+  const startedAt = Date.now();
+
+  try {
+    const meta = await getDriveFileMetadata(parsed.id);
+    if (meta.trashed) {
+      return {
+        status: 'failed',
+        copiedThisRun: 0,
+        totalArchivedCount: 0,
+        hasMore: false,
+        error: 'Thư mục/tệp ảnh gốc đã bị xóa vào Thùng rác.',
+      };
+    }
+
+    let projectFolderId = params.existingProjectFolderId || '';
+    let projectFolderUrl = projectFolderId
+      ? `https://drive.google.com/drive/folders/${projectFolderId}`
+      : '';
+
+    if (!projectFolderId) {
+      const semesterFolder = await findOrCreateFolder(
+        sanitizeDriveSegment(params.semester, 'Chua_Xep_Ky'),
+        rootFolderId
+      );
+      const unitFolder = await findOrCreateFolder(
+        sanitizeDriveSegment(params.unitName, 'Don_Vi_Khac'),
+        semesterFolder.id
+      );
+      const datePrefix = (params.projectDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
+      const projectFolderName = `${datePrefix}_${sanitizeDriveSegment(params.projectTitle, 'Du_An')}`;
+      const projectFolder = await findOrCreateFolder(projectFolderName, unitFolder.id);
+      projectFolderId = projectFolder.id;
+      projectFolderUrl = projectFolder.webViewLink;
+    }
+
+    const mediaRootFolder = await findOrCreateFolder('03_AnhMinhChung', projectFolderId);
+
+    const isFolder = meta.mimeType === DRIVE_FOLDER_MIME_TYPE;
+    if (!isFolder) {
+      if (meta.capabilities?.canCopy === false) {
+        return {
+          status: 'failed',
+          folderId: projectFolderId,
+          folderUrl: projectFolderUrl,
+          mediaFolderId: mediaRootFolder.id,
+          mediaFolderUrl: mediaRootFolder.webViewLink,
+          copiedThisRun: 0,
+          totalArchivedCount: 0,
+          hasMore: false,
+          error: 'Tệp ảnh/video gốc chặn quyền sao chép.',
+        };
+      }
+      const existingDest = await listFolderChildren(mediaRootFolder.id, 100);
+      const existingNames = new Set(existingDest.map((f) => f.name));
+      if (!existingNames.has(meta.name)) {
+        await copyDriveFile(meta.id, meta.name, mediaRootFolder.id);
+      }
+      return {
+        status: 'synced',
+        folderId: projectFolderId,
+        folderUrl: projectFolderUrl,
+        mediaFolderId: mediaRootFolder.id,
+        mediaFolderUrl: mediaRootFolder.webViewLink,
+        copiedThisRun: existingNames.has(meta.name) ? 0 : 1,
+        totalArchivedCount: Math.max(1, existingNames.size + (existingNames.has(meta.name) ? 0 : 1)),
+        hasMore: false,
+      };
+    }
+
+    // Recursive low-priority copy with deduplication and time/count budget
+    const state = { copiedThisRun: 0, totalSeenInDest: 0, hasMore: false };
+
+    const syncDir = async (srcDirId: string, dstDirId: string, depth: number): Promise<void> => {
+      if (depth > MAX_RECURSIVE_DEPTH) return;
+      const [srcChildren, dstChildren] = await Promise.all([
+        listFolderChildren(srcDirId, 100),
+        listFolderChildren(dstDirId, 100),
+      ]);
+      const existingDestNames = new Set(
+        dstChildren.filter((c) => c.mimeType !== DRIVE_FOLDER_MIME_TYPE).map((c) => c.name)
+      );
+      state.totalSeenInDest += existingDestNames.size;
+
+      for (const item of srcChildren) {
+        if (item.trashed) continue;
+        if (
+          state.copiedThisRun >= maxFilesPerRun ||
+          Date.now() - startedAt >= maxDurationMs
+        ) {
+          state.hasMore = true;
+          return;
+        }
+
+        if (item.mimeType === DRIVE_FOLDER_MIME_TYPE) {
+          if (depth < MAX_RECURSIVE_DEPTH) {
+            const subDst = await findOrCreateFolder(
+              sanitizeDriveSegment(item.name, 'Album'),
+              dstDirId
+            );
+            await syncDir(item.id, subDst.id, depth + 1);
+            if (state.hasMore) return;
+          }
+          continue;
+        }
+
+        if (item.capabilities?.canCopy === false) continue;
+        if (existingDestNames.has(item.name)) continue;
+
+        await copyDriveFile(item.id, item.name, dstDirId);
+        state.copiedThisRun += 1;
+        state.totalSeenInDest += 1;
+        existingDestNames.add(item.name);
+        await sleepMs(throttleMs);
+      }
+    };
+
+    await syncDir(meta.id, mediaRootFolder.id, 1);
+
+    return {
+      status: state.hasMore ? 'partial' : 'synced',
+      folderId: projectFolderId,
+      folderUrl: projectFolderUrl,
+      mediaFolderId: mediaRootFolder.id,
+      mediaFolderUrl: mediaRootFolder.webViewLink,
+      copiedThisRun: state.copiedThisRun,
+      totalArchivedCount: state.totalSeenInDest,
+      hasMore: state.hasMore,
+    };
+  } catch (err: any) {
+    const ownerEmail = getDriveArchiveOwnerEmail();
+    const message =
+      err?.status === 403 || err?.status === 404
+        ? `Không truy cập được folder ảnh gốc (cần mở quyền Xem công khai hoặc share cho ${ownerEmail}).`
+        : err?.message || 'Lỗi khi sao lưu folder ảnh minh chứng.';
+    return {
+      status: 'failed',
+      copiedThisRun: 0,
+      totalArchivedCount: 0,
+      hasMore: false,
+      error: message,
+    };
+  }
+}

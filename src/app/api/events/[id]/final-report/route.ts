@@ -8,6 +8,7 @@ import {
   verifyDriveLinkForSubmission,
   archiveDriveUrlToProjectFolder,
 } from '@/lib/google-drive/archive';
+import { processQueuedEventMediaArchives } from '@/lib/google-drive/media-queue';
 import { resolveEventAttendancePolicy } from '@/lib/utils/official-attendance';
 
 export const dynamic = 'force-dynamic';
@@ -124,7 +125,62 @@ export async function POST(
 
   const body = await req.json().catch(() => ({}));
   const rawUrl = typeof body?.final_report_url === 'string' ? body.final_report_url.trim() : '';
+  const rawMediaUrl =
+    typeof body?.media_folder_url === 'string' ? body.media_folder_url.trim() : '';
+  const mediaOnly = Boolean(body?.media_only);
   const note = typeof body?.note === 'string' ? sanitizeInput(body.note.slice(0, 1000)) : '';
+
+  const meta = await getEventMeta(supabase, eventId);
+  const currentPolicy = resolveEventAttendancePolicy(event, meta);
+
+  // Optional media folder validation (strictly Google Drive, queued for 02:00 AM low-priority copy)
+  let normalizedMediaUrl: string | null = currentPolicy.media_folder_url;
+  let mediaUpdateFields: Record<string, any> = {};
+  if (rawMediaUrl) {
+    const mediaVerify = await verifyDriveLinkForSubmission(rawMediaUrl);
+    if (!mediaVerify.ok || !mediaVerify.parsed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            mediaVerify.error ||
+            'Link thư mục Ảnh/Video minh chứng phải là link Google Drive hợp lệ và đã mở quyền Xem.',
+        },
+        { status: 400 }
+      );
+    }
+    normalizedMediaUrl = mediaVerify.parsed.normalizedUrl;
+    const urlChanged = normalizedMediaUrl !== currentPolicy.media_folder_url;
+    mediaUpdateFields = {
+      media_folder_url: normalizedMediaUrl,
+      media_archive_status:
+        urlChanged || currentPolicy.media_archive_status !== 'synced'
+          ? ('queued' as const)
+          : currentPolicy.media_archive_status,
+      media_archive_error: null,
+    };
+  } else if (mediaOnly) {
+    return NextResponse.json(
+      { success: false, error: 'Vui lòng dán link thư mục Google Drive Ảnh/Video minh chứng.' },
+      { status: 400 }
+    );
+  }
+
+  // If unit/admin is only attaching/updating the media folder (e.g. ĐTN event or post-approval)
+  if (mediaOnly) {
+    await saveEventMeta(supabase, eventId, mediaUpdateFields);
+    invalidateEventCache(eventId);
+    return NextResponse.json({
+      success: true,
+      data: {
+        event_id: eventId,
+        ...currentPolicy,
+        ...mediaUpdateFields,
+      },
+      message:
+        'Đã gắn link thư mục Ảnh/Video minh chứng! Hệ thống đã xếp hàng ưu tiên thấp và sẽ tự động sao lưu về kho Drive lúc 02:00 đêm.',
+    });
+  }
 
   // Strict validation: MUST be a valid, accessible Google Drive link
   const verification = await verifyDriveLinkForSubmission(rawUrl);
@@ -139,8 +195,6 @@ export async function POST(
   }
 
   const normalizedUrl = verification.parsed.normalizedUrl;
-  const meta = await getEventMeta(supabase, eventId);
-  const currentPolicy = resolveEventAttendancePolicy(event, meta);
 
   // Clone final report into the project's Google Drive folder (02_BaoCaoTongKet)
   const archiveRes = await archiveDriveUrlToProjectFolder({
@@ -183,18 +237,27 @@ export async function POST(
     final_report_note: note || null,
     attendance_finalized: nextFinalized,
     attendance_finalized_at: nextFinalized ? nowIso : null,
+    ...mediaUpdateFields,
   };
 
   await saveEventMeta(supabase, eventId, metaUpdate);
   invalidateEventCache(eventId);
 
-  // Best-effort update SQL columns on events table
+  // Best-effort update SQL columns on events table (exclude media meta fields not in migration 017)
+  const sqlUpdate = { ...metaUpdate } as Record<string, any>;
+  delete sqlUpdate.media_folder_url;
+  delete sqlUpdate.media_archive_status;
+  delete sqlUpdate.media_archive_error;
   try {
     await supabase
       .from('events')
-      .update(metaUpdate)
+      .update(sqlUpdate)
       .eq('event_id', eventId);
   } catch {}
+
+  const mediaQueuedSuffix = rawMediaUrl
+    ? ' Thư mục Ảnh/Video đã được xếp hàng tự sao lưu lúc 02:00 đêm.'
+    : '';
 
   return NextResponse.json({
     success: true,
@@ -204,8 +267,8 @@ export async function POST(
       drive_archive_status: archiveRes.status,
     },
     message: nextFinalized
-      ? 'Đã lưu báo cáo tổng kết vào kho Drive Đoàn Trường.'
-      : 'Đã nộp báo cáo tổng kết thành công! Chờ Đoàn TN xác nhận để chốt danh sách điểm danh chính thức.',
+      ? `Đã lưu báo cáo tổng kết vào kho Drive Đoàn Trường.${mediaQueuedSuffix}`
+      : `Đã nộp báo cáo tổng kết thành công! Chờ Đoàn TN xác nhận để chốt danh sách điểm danh chính thức.${mediaQueuedSuffix}`,
   });
 }
 
@@ -246,15 +309,47 @@ export async function PATCH(
   const action = body?.action;
   const note = typeof body?.note === 'string' ? sanitizeInput(body.note.slice(0, 1000)) : '';
 
-  if (action !== 'approve' && action !== 'reject') {
+  if (action !== 'approve' && action !== 'reject' && action !== 'sync_media_now') {
     return NextResponse.json(
-      { success: false, error: 'Hành động không hợp lệ (chỉ chấp nhận approve hoặc reject)' },
+      { success: false, error: 'Hành động không hợp lệ (chỉ chấp nhận approve, reject hoặc sync_media_now)' },
       { status: 400 }
     );
   }
 
   const meta = await getEventMeta(supabase, eventId);
   const currentPolicy = resolveEventAttendancePolicy(event, meta);
+
+  if (action === 'sync_media_now') {
+    if (!currentPolicy.media_folder_url) {
+      return NextResponse.json(
+        { success: false, error: 'Sự kiện chưa gắn link thư mục Ảnh/Video minh chứng.' },
+        { status: 400 }
+      );
+    }
+    const runRes = await processQueuedEventMediaArchives(supabase, {
+      onlyEventId: eventId,
+      maxEventsPerRun: 1,
+      maxFilesPerEvent: 80,
+      maxTotalDurationMs: 25_000,
+      throttleMs: 120,
+    });
+    const refreshedMeta = await getEventMeta(supabase, eventId);
+    const refreshedPolicy = resolveEventAttendancePolicy(event, refreshedMeta);
+    return NextResponse.json({
+      success: true,
+      data: {
+        event_id: eventId,
+        ...refreshedPolicy,
+        runSummary: runRes,
+      },
+      message:
+        refreshedPolicy.media_archive_status === 'synced'
+          ? `Đã sao lưu xong kho ảnh (${refreshedPolicy.media_archived_count} tệp) về Drive Đoàn Trường!`
+          : refreshedPolicy.media_archive_status === 'partial'
+          ? `Đã sao lưu thêm ${runRes.totalFilesCopied} tệp (tổng ${refreshedPolicy.media_archived_count} tệp) — phần còn lại sẽ tự chạy tiếp lúc 02:00 đêm.`
+          : refreshedPolicy.media_archive_error || 'Không thể sao lưu kho ảnh lúc này.',
+    });
+  }
 
   if (action === 'approve' && !currentPolicy.final_report_url && currentPolicy.requires_final_report) {
     return NextResponse.json(

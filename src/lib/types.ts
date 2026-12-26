@@ -22,6 +22,7 @@ export interface User {
 }
 
 export type DriveArchiveStatus = 'pending' | 'synced' | 'failed' | 'external' | 'none';
+export type MediaArchiveStatus = 'none' | 'queued' | 'partial' | 'synced' | 'failed';
 export type FinalReportStatus = 'not_required' | 'pending' | 'submitted' | 'approved' | 'rejected';
 
 export interface Event {
@@ -61,6 +62,13 @@ export interface Event {
   final_report_note?: string | null;
   attendance_finalized?: boolean;
   attendance_finalized_at?: string | null;
+  media_folder_url?: string | null;
+  media_archived_url?: string | null;
+  media_archived_folder_id?: string | null;
+  media_archive_status?: MediaArchiveStatus;
+  media_archived_count?: number;
+  media_archive_error?: string | null;
+  media_archived_at?: string | null;
 }
 
 export interface EventSession {

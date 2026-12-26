@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { reconcileAllPastEvents } from '@/lib/utils/blacklist-reconcile';
 import { cleanupExpiredStudentEventRoles } from '@/lib/constants/event-roles-cleanup';
+import { processQueuedEventMediaArchives } from '@/lib/google-drive/media-queue';
 
 /**
  * Cron Job: Tự động thu hồi quyền + chốt điểm danh + xử lý vi phạm
@@ -52,6 +53,19 @@ export async function GET(req: Request) {
     // 2. Chốt điểm danh + xử lý vi phạm
     const reconcileResult = await reconcileAllPastEvents(supabase);
 
+    // 3. Hàng đợi ưu tiên thấp (chạy đêm khuya 02:00 VN): sao lưu thư mục Ảnh/Video minh chứng về kho Drive ĐTN
+    let mediaArchiveResult: any = { skippedReason: 'not_run', eventsProcessed: 0, totalFilesCopied: 0 };
+    try {
+      mediaArchiveResult = await processQueuedEventMediaArchives(supabase, {
+        maxEventsPerRun: 3,
+        maxFilesPerEvent: 120,
+        maxTotalDurationMs: 35_000,
+        throttleMs: 200,
+      });
+    } catch (mediaErr: any) {
+      console.error('[CRON] Nightly media archive error:', mediaErr);
+    }
+
     console.log(`[CRON] Daily job completed:`, {
       reconcile: {
         eventsProcessed: reconcileResult.totalProcessedEvents,
@@ -61,6 +75,7 @@ export async function GET(req: Request) {
       cleanup: {
         rolesRevoked: cleanupResult.cleanedCount,
       },
+      mediaArchive: mediaArchiveResult,
       timestamp: new Date().toISOString(),
     });
 
@@ -69,6 +84,7 @@ export async function GET(req: Request) {
       data: {
         reconcile: reconcileResult,
         cleanup: cleanupResult,
+        mediaArchive: mediaArchiveResult,
       },
       timestamp: new Date().toISOString(),
     });

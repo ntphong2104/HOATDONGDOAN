@@ -74,6 +74,14 @@ export interface EventMeta {
   final_report_note?: string | null;
   attendance_finalized?: boolean;
   attendance_finalized_at?: string | null;
+  /** Lưu kho Ảnh/Video minh chứng sự kiện (hàng đợi ưu tiên thấp chạy đêm khuya 02:00) */
+  media_folder_url?: string | null;
+  media_archived_url?: string | null;
+  media_archived_folder_id?: string | null;
+  media_archive_status?: 'none' | 'queued' | 'partial' | 'synced' | 'failed';
+  media_archived_count?: number;
+  media_archive_error?: string | null;
+  media_archived_at?: string | null;
 }
 
 const META_DIR = path.join(process.cwd(), 'data');
@@ -174,6 +182,27 @@ export function mergeEventMeta(
       : {}),
     ...(dbMeta?.attendance_finalized_at !== undefined || fileMeta?.attendance_finalized_at !== undefined
       ? { attendance_finalized_at: dbMeta?.attendance_finalized_at ?? fileMeta?.attendance_finalized_at }
+      : {}),
+    ...(dbMeta?.media_folder_url !== undefined || fileMeta?.media_folder_url !== undefined
+      ? { media_folder_url: dbMeta?.media_folder_url ?? fileMeta?.media_folder_url }
+      : {}),
+    ...(dbMeta?.media_archived_url !== undefined || fileMeta?.media_archived_url !== undefined
+      ? { media_archived_url: dbMeta?.media_archived_url ?? fileMeta?.media_archived_url }
+      : {}),
+    ...(dbMeta?.media_archived_folder_id !== undefined || fileMeta?.media_archived_folder_id !== undefined
+      ? { media_archived_folder_id: dbMeta?.media_archived_folder_id ?? fileMeta?.media_archived_folder_id }
+      : {}),
+    ...(dbMeta?.media_archive_status !== undefined || fileMeta?.media_archive_status !== undefined
+      ? { media_archive_status: dbMeta?.media_archive_status ?? fileMeta?.media_archive_status }
+      : {}),
+    ...(dbMeta?.media_archived_count !== undefined || fileMeta?.media_archived_count !== undefined
+      ? { media_archived_count: dbMeta?.media_archived_count ?? fileMeta?.media_archived_count }
+      : {}),
+    ...(dbMeta?.media_archive_error !== undefined || fileMeta?.media_archive_error !== undefined
+      ? { media_archive_error: dbMeta?.media_archive_error ?? fileMeta?.media_archive_error }
+      : {}),
+    ...(dbMeta?.media_archived_at !== undefined || fileMeta?.media_archived_at !== undefined
+      ? { media_archived_at: dbMeta?.media_archived_at ?? fileMeta?.media_archived_at }
       : {}),
   };
 }

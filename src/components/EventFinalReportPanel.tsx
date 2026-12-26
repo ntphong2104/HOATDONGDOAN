@@ -38,12 +38,16 @@ export default function EventFinalReportPanel({
       : 'pending');
   const isOfficial = Boolean(event.attendance_finalized ?? status === 'not_required');
   const effectiveReportUrl = event.final_report_archived_url || event.final_report_url || '';
+  const effectiveMediaUrl = event.media_archived_url || event.media_folder_url || '';
+  const mediaStatus = event.media_archive_status || (event.media_folder_url ? 'queued' : 'none');
 
   const [reportUrl, setReportUrl] = useState(event.final_report_url || '');
+  const [mediaUrl, setMediaUrl] = useState(event.media_folder_url || '');
   const [submitNote, setSubmitNote] = useState('');
   const [reviewNote, setReviewNote] = useState('');
   const [showRejectBox, setShowRejectBox] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submittingMedia, setSubmittingMedia] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -57,6 +61,14 @@ export default function EventFinalReportPanel({
       return;
     }
 
+    if (mediaUrl.trim()) {
+      const parsedMedia = parseGoogleDriveUrl(mediaUrl);
+      if (!parsedMedia.valid) {
+        setMessage({ type: 'err', text: `Link Ảnh/Video: ${parsedMedia.error}` });
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch(`/api/events/${event.event_id}/final-report`, {
@@ -64,6 +76,7 @@ export default function EventFinalReportPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           final_report_url: reportUrl.trim(),
+          media_folder_url: mediaUrl.trim() || undefined,
           note: submitNote.trim(),
         }),
       });
@@ -83,7 +96,41 @@ export default function EventFinalReportPanel({
     }
   };
 
-  const handleReview = async (action: 'approve' | 'reject') => {
+  const handleSubmitMediaOnly = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMessage(null);
+    const parsedMedia = parseGoogleDriveUrl(mediaUrl);
+    if (!parsedMedia.valid) {
+      setMessage({ type: 'err', text: `Link Ảnh/Video: ${parsedMedia.error}` });
+      return;
+    }
+    setSubmittingMedia(true);
+    try {
+      const res = await fetch(`/api/events/${event.event_id}/final-report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          media_only: true,
+          media_folder_url: mediaUrl.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setMessage({ type: 'err', text: json?.error || 'Không thể lưu link thư mục ảnh' });
+        return;
+      }
+      setMessage({ type: 'ok', text: json.message || 'Đã xếp hàng sao lưu ảnh lúc 02:00 đêm!' });
+      if (onUpdated && json.data) {
+        onUpdated(json.data);
+      }
+    } catch (err: any) {
+      setMessage({ type: 'err', text: err?.message || 'Lỗi kết nối' });
+    } finally {
+      setSubmittingMedia(false);
+    }
+  };
+
+  const handleReview = async (action: 'approve' | 'reject' | 'sync_media_now') => {
     setMessage(null);
     if (action === 'reject' && !reviewNote.trim()) {
       setMessage({ type: 'err', text: 'Vui lòng nhập lý do yêu cầu đơn vị bổ sung.' });
@@ -206,6 +253,31 @@ export default function EventFinalReportPanel({
               {event.final_report_archived_url ? 'Xem BCTK (Kho Drive ĐTN) ↗' : 'Xem BCTK ↗'}
             </a>
           )}
+          {effectiveMediaUrl && (
+            <a
+              href={effectiveMediaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                padding: '7px 12px',
+                borderRadius: 8,
+                background:
+                  mediaStatus === 'synced' ? 'var(--tint-green-bg)' : 'var(--tint-blue-bg)',
+                color:
+                  mediaStatus === 'synced' ? 'var(--status-green-text)' : 'var(--text-brand)',
+                border: `1px solid ${
+                  mediaStatus === 'synced' ? 'var(--tint-green-border)' : 'var(--tint-blue-border)'
+                }`,
+                fontSize: 12,
+                fontWeight: 700,
+                textDecoration: 'none',
+              }}
+            >
+              {mediaStatus === 'synced'
+                ? `Kho ảnh Drive ĐTN (${event.media_archived_count || 0} tệp) ↗`
+                : 'Folder Ảnh/Video gốc ↗'}
+            </a>
+          )}
           {event.drive_folder_url && (
             <a
               href={event.drive_folder_url}
@@ -300,11 +372,128 @@ export default function EventFinalReportPanel({
                 : 'Nộp Báo cáo tổng kết'}
             </button>
           </div>
+          <input
+            type="url"
+            value={mediaUrl}
+            onChange={(e) => setMediaUrl(e.target.value)}
+            placeholder="Link Folder Ảnh / Video minh chứng chương trình (Google Drive — tùy chọn, tự sao lưu lúc 02:00 đêm)..."
+            style={{
+              width: '100%',
+              padding: '8px 11px',
+              borderRadius: 8,
+              border: '1px solid var(--border-strong)',
+              background: 'var(--bg-subtle)',
+              color: 'var(--text-primary)',
+              fontSize: 13,
+            }}
+          />
           <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-            Chỉ chấp nhận link Google Drive (drive.google.com / docs.google.com) đã bật quyền &quot;Bất kỳ ai có đường liên kết đều có thể xem&quot; hoặc chia sẻ quyền Xem cho kho Drive Đoàn TN.
+            Chỉ chấp nhận link Google Drive (drive.google.com / docs.google.com) đã bật quyền &quot;Bất kỳ ai có đường liên kết đều có thể xem&quot; hoặc chia sẻ quyền Xem cho kho Drive Đoàn TN. Folder ảnh/video sẽ tự động sao lưu ngầm vào lúc 02:00 đêm để không ảnh hưởng tốc độ web ban ngày.
           </div>
         </form>
       )}
+
+      {/* Khối gắn / theo dõi Kho Ảnh & Video minh chứng (hiện cả khi sự kiện ĐTN hoặc đã chốt BCTK) */}
+      <div
+        style={{
+          marginTop: 12,
+          paddingTop: 10,
+          borderTop: '1px dashed var(--border-color)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span>Kho Ảnh / Video minh chứng chương trình</span>
+            {mediaStatus === 'queued' && (
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--tint-blue-bg)', color: 'var(--text-brand)', border: '1px solid var(--tint-blue-border)' }}>
+                Đã xếp hàng — tự sao lưu lúc 02:00 đêm
+              </span>
+            )}
+            {mediaStatus === 'partial' && (
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--tint-amber-bg)', color: 'var(--status-amber-text)', border: '1px solid var(--tint-amber-border)' }}>
+                Đang sao lưu theo đêm ({event.media_archived_count || 0} tệp)
+              </span>
+            )}
+            {mediaStatus === 'synced' && (
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--tint-green-bg)', color: 'var(--status-green-text)', border: '1px solid var(--tint-green-border)' }}>
+                Đã lưu kho Drive ĐTN ({event.media_archived_count || 0} tệp)
+              </span>
+            )}
+            {mediaStatus === 'failed' && (
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--tint-red-bg)', color: 'var(--status-red-text)', border: '1px solid var(--tint-red-border)' }}>
+                Lỗi quyền sao lưu ảnh
+              </span>
+            )}
+          </div>
+
+          {canReview &&
+            event.media_folder_url &&
+            (mediaStatus === 'queued' || mediaStatus === 'partial' || mediaStatus === 'failed') && (
+              <button
+                type="button"
+                disabled={reviewing}
+                onClick={() => handleReview('sync_media_now')}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: 7,
+                  border: '1px solid var(--border-strong)',
+                  background: 'var(--bg-subtle)',
+                  color: 'var(--text-primary)',
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  cursor: reviewing ? 'wait' : 'pointer',
+                }}
+              >
+                {reviewing ? 'Đang sao lưu...' : 'Sao lưu ảnh ngay'}
+              </button>
+            )}
+        </div>
+
+        {event.media_archive_error && (
+          <div style={{ fontSize: 12, color: 'var(--status-red-text)' }}>
+            {event.media_archive_error}
+          </div>
+        )}
+
+        {(status === 'not_required' || isOfficial) && (
+          <form onSubmit={handleSubmitMediaOnly} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <input
+              type="url"
+              value={mediaUrl}
+              onChange={(e) => setMediaUrl(e.target.value)}
+              placeholder="Dán link Folder Google Drive Ảnh/Video chương trình (tự sao lưu lúc 02:00 đêm)..."
+              style={{
+                flex: '1 1 280px',
+                padding: '7px 11px',
+                borderRadius: 8,
+                border: '1px solid var(--border-strong)',
+                background: 'var(--bg-subtle)',
+                color: 'var(--text-primary)',
+                fontSize: 12.5,
+              }}
+            />
+            <button
+              type="submit"
+              disabled={submittingMedia}
+              style={{
+                padding: '7px 13px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#2563eb',
+                color: '#ffffff',
+                fontSize: 12.5,
+                fontWeight: 700,
+                cursor: submittingMedia ? 'wait' : 'pointer',
+              }}
+            >
+              {submittingMedia ? 'Đang lưu...' : event.media_folder_url ? 'Cập nhật link ảnh' : 'Gắn link ảnh (tự lưu đêm)'}
+            </button>
+          </form>
+        )}
+      </div>
 
       {/* Nút Xác nhận / Yêu cầu bổ sung dành riêng cho Đoàn TN / Super Admin */}
       {canReview && status === 'submitted' && !isOfficial && (
