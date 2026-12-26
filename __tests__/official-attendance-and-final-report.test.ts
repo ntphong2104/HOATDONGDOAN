@@ -322,7 +322,10 @@ describe('Security & RBAC Tests for Final Report, Drive Verify, and Drive Backfi
     const res = await submitFinalReport(
       new Request('http://localhost/api/events/ev-100/final-report', {
         method: 'POST',
-        body: JSON.stringify({ final_report_url: 'https://www.canva.com/design/DAF123/view' }),
+        body: JSON.stringify({
+          final_report_url: 'https://www.canva.com/design/DAF123/view',
+          media_folder_url: 'https://drive.google.com/drive/folders/1MediaFolder123456',
+        }),
       }),
       { params: Promise.resolve({ id: 'ev-100' }) }
     );
@@ -332,8 +335,37 @@ describe('Security & RBAC Tests for Final Report, Drive Verify, and Drive Backfi
     expect(saveEventMeta).not.toHaveBeenCalled();
   });
 
+  test('Unit submitting final report without media_folder_url is blocked with 400', async () => {
+    (getAuthContext as jest.Mock).mockResolvedValue({
+      email: 'lcdcntt@ptithcm.edu.vn',
+      tier: 'event_admin',
+      isSuperAdmin: false,
+      isEventAdmin: true,
+    });
+    (getEventMeta as jest.Mock).mockResolvedValue({
+      requires_final_report: true,
+      final_report_status: 'pending',
+      attendance_finalized: false,
+    });
+
+    const res = await submitFinalReport(
+      new Request('http://localhost/api/events/ev-100/final-report', {
+        method: 'POST',
+        body: JSON.stringify({
+          final_report_url: 'https://drive.google.com/file/d/1FinalReportFile123456/view',
+        }),
+      }),
+      { params: Promise.resolve({ id: 'ev-100' }) }
+    );
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error).toContain('Ảnh/Video minh chứng');
+    expect(saveEventMeta).not.toHaveBeenCalled();
+  });
+
   test('Full workflow: Unit submits valid Drive link -> stays unfinalized -> ĐTN approves -> finalized!', async () => {
-    // 1. Unit submits valid Google Drive link
+    // 1. Unit submits valid Google Drive link + required media folder link
     (getAuthContext as jest.Mock).mockResolvedValue({
       email: 'lcdcntt@ptithcm.edu.vn',
       tier: 'event_admin',
@@ -351,6 +383,7 @@ describe('Security & RBAC Tests for Final Report, Drive Verify, and Drive Backfi
         method: 'POST',
         body: JSON.stringify({
           final_report_url: 'https://drive.google.com/file/d/1FinalReportFile123456/view',
+          media_folder_url: 'https://drive.google.com/drive/folders/1MediaFolder123456',
         }),
       }),
       { params: Promise.resolve({ id: 'ev-100' }) }

@@ -39,7 +39,9 @@ describe('New UI Components — EventFinalReportPanel & DriveBackfillPanel', () 
 
     render(<EventFinalReportPanel event={unitEvent} canReview={false} />);
     const input = screen.getByPlaceholderText(/Dán link Google Drive Báo cáo tổng kết/i);
+    const mediaInput = screen.getByPlaceholderText(/Link Folder Ảnh \/ Video minh chứng/i);
     fireEvent.change(input, { target: { value: 'https://www.canva.com/design/DAF123/view' } });
+    fireEvent.change(mediaInput, { target: { value: 'https://drive.google.com/drive/folders/1MediaFolder123456' } });
     fireEvent.click(screen.getByRole('button', { name: /Nộp Báo cáo tổng kết/i }));
 
     expect(await screen.findByText(/Không chấp nhận link ngoài/i)).toBeInTheDocument();

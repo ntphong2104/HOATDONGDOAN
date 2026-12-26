@@ -142,7 +142,7 @@ export async function POST(
   const meta = await getEventMeta(supabase, eventId);
   const currentPolicy = resolveEventAttendancePolicy(event, meta);
 
-  // Optional media folder validation (strictly Google Drive, queued for 02:00 AM low-priority copy)
+  // Required media folder validation (strictly Google Drive, queued for low-priority copy)
   let normalizedMediaUrl: string | null = currentPolicy.media_folder_url;
   let mediaUpdateFields: Record<string, any> = {};
   if (rawMediaUrl) {
@@ -168,9 +168,12 @@ export async function POST(
           : currentPolicy.media_archive_status,
       media_archive_error: null,
     };
-  } else if (mediaOnly) {
+  } else if (!normalizedMediaUrl) {
     return NextResponse.json(
-      { success: false, error: 'Vui lòng dán link thư mục Google Drive Ảnh/Video minh chứng.' },
+      {
+        success: false,
+        error: 'Vui lòng dán link thư mục Google Drive Ảnh/Video minh chứng (bắt buộc).',
+      },
       { status: 400 }
     );
   }
@@ -194,17 +197,30 @@ export async function POST(
   if (body?.mode === 'form' && body?.report_form && typeof body.report_form === 'object') {
     const rf = body.report_form;
     const summaryAndResults = String(rf.summaryAndResults || '').trim();
+    const strengths = String(rf.strengths || '').trim();
+    const weaknesses = String(rf.weaknesses || '').trim();
+    const lessons = String(rf.lessons || '').trim();
     const strengthsAndLessons = String(rf.strengthsAndLessons || '').trim();
+    const hasStructuredS3 = Boolean(strengths || weaknesses || lessons);
     const budgetSummary = String(rf.budgetSummary || '').trim();
     const recommendations = String(rf.recommendations || '').trim();
     const reporterName = sanitizeInput(String(rf.reporterName || '').slice(0, 120));
     const reporterRole = sanitizeInput(String(rf.reporterRole || '').slice(0, 120));
 
-    if (!summaryAndResults || !strengthsAndLessons) {
+    if (!summaryAndResults) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Vui lòng nhập đầy đủ Mục II (Diễn biến & Kết quả) và Mục III (Ưu điểm, Hạn chế & Bài học kinh nghiệm).',
+          error: 'Vui lòng nhập Mục II (Diễn biến & Kết quả đạt được).',
+        },
+        { status: 400 }
+      );
+    }
+    if (hasStructuredS3 ? !strengths || !lessons : !strengthsAndLessons) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Vui lòng nhập đầy đủ Mục III (Ưu điểm và Bài học kinh nghiệm).',
         },
         { status: 400 }
       );
@@ -256,6 +272,9 @@ export async function POST(
       },
       summaryAndResults,
       strengthsAndLessons,
+      strengths,
+      weaknesses,
+      lessons,
       budgetSummary,
       recommendations,
       reporterName,

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
+import { CheckIcon } from '@/components/icons';
 import type { Event, FinalReportStatus } from '@/lib/types';
 
 function getFinalReportStatusLabel(status: FinalReportStatus): string {
@@ -110,12 +111,14 @@ export default function EventFinalReportPanel({
       return;
     }
 
-    if (mediaUrl.trim()) {
-      const parsedMedia = parseGoogleDriveUrl(mediaUrl);
-      if (!parsedMedia.valid) {
-        setMessage({ type: 'err', text: `Link Ảnh/Video: ${parsedMedia.error}` });
-        return;
-      }
+    if (!mediaUrl.trim()) {
+      setMessage({ type: 'err', text: 'Vui lòng dán Link Folder Ảnh / Video minh chứng (Google Drive).' });
+      return;
+    }
+    const parsedMedia = parseGoogleDriveUrl(mediaUrl);
+    if (!parsedMedia.valid) {
+      setMessage({ type: 'err', text: `Link Ảnh/Video: ${parsedMedia.error}` });
+      return;
     }
 
     setSubmitting(true);
@@ -525,9 +528,10 @@ export default function EventFinalReportPanel({
           </div>
           <input
             type="url"
+            required
             value={mediaUrl}
             onChange={(e) => setMediaUrl(e.target.value)}
-            placeholder="Link Folder Ảnh / Video minh chứng chương trình (Google Drive — tùy chọn)..."
+            placeholder="Link Folder Ảnh / Video minh chứng (Google Drive — bắt buộc mở quyền Xem)..."
             style={{
               width: '100%',
               padding: '8px 11px',
@@ -672,9 +676,17 @@ export default function EventFinalReportPanel({
                 fontSize: 13,
                 fontWeight: 700,
                 cursor: reviewing ? 'wait' : 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
               }}
             >
-              {reviewing ? 'Đang chốt...' : '✓ Xác nhận BCTK & Chốt điểm danh chính thức'}
+              {reviewing ? 'Đang chốt...' : (
+                <>
+                  <CheckIcon size={14} />
+                  <span>Xác nhận BCTK &amp; Chốt điểm danh chính thức</span>
+                </>
+              )}
             </button>
 
             <button

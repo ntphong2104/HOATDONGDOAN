@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import Header from '@/components/Header';
 import { buildFinalReportDocumentHtml } from '@/lib/google-drive/report-doc-builder';
 import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
+import { CheckCircleIcon } from '@/components/icons';
 
 
 const A4_WIDTH_PX = 794;
@@ -67,7 +68,9 @@ export default function EventReportComposerPage() {
 
   // Form fields
   const [summaryAndResults, setSummaryAndResults] = useState('');
-  const [strengthsAndLessons, setStrengthsAndLessons] = useState('');
+  const [strengths, setStrengths] = useState('');
+  const [weaknesses, setWeaknesses] = useState('');
+  const [lessons, setLessons] = useState('');
   const [budgetSummary, setBudgetSummary] = useState('');
   const [recommendations, setRecommendations] = useState('');
   const [reporterName, setReporterName] = useState('');
@@ -143,7 +146,9 @@ export default function EventReportComposerPage() {
       location: eventInfo?.location || eventInfo?.room_name || 'Học viện Công nghệ Bưu chính Viễn thông Cơ sở tại Thành phố Hồ Chí Minh',
       stats,
       summaryAndResults,
-      strengthsAndLessons,
+      strengths,
+      weaknesses,
+      lessons,
       budgetSummary,
       recommendations,
       reporterName,
@@ -155,7 +160,9 @@ export default function EventReportComposerPage() {
     dateRange,
     stats,
     summaryAndResults,
-    strengthsAndLessons,
+    strengths,
+    weaknesses,
+    lessons,
     budgetSummary,
     recommendations,
     reporterName,
@@ -168,20 +175,26 @@ export default function EventReportComposerPage() {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (!summaryAndResults.trim() || !strengthsAndLessons.trim()) {
-      setErrorMsg('Vui lòng nhập đầy đủ Mục II (Diễn biến & Kết quả) và Mục III (Ưu điểm, Hạn chế & Bài học kinh nghiệm).');
+    if (!summaryAndResults.trim()) {
+      setErrorMsg('Vui lòng nhập Mục II (Diễn biến & Kết quả đạt được).');
+      return;
+    }
+    if (!strengths.trim() || !lessons.trim()) {
+      setErrorMsg('Vui lòng nhập đầy đủ Mục III (1. Ưu điểm và 3. Bài học kinh nghiệm).');
       return;
     }
     if (!reporterName.trim()) {
       setErrorMsg('Vui lòng nhập Họ tên người lập báo cáo.');
       return;
     }
-    if (mediaFolderUrl.trim()) {
-      const parsedMedia = parseGoogleDriveUrl(mediaFolderUrl);
-      if (!parsedMedia.valid) {
-        setErrorMsg(`Link Ảnh/Video: ${parsedMedia.error}`);
-        return;
-      }
+    if (!mediaFolderUrl.trim()) {
+      setErrorMsg('Vui lòng dán Link Folder Ảnh / Video minh chứng (Google Drive).');
+      return;
+    }
+    const parsedMedia = parseGoogleDriveUrl(mediaFolderUrl);
+    if (!parsedMedia.valid) {
+      setErrorMsg(`Link Ảnh/Video: ${parsedMedia.error}`);
+      return;
     }
 
     setSubmitting(true);
@@ -194,7 +207,9 @@ export default function EventReportComposerPage() {
           media_folder_url: mediaFolderUrl.trim() || undefined,
           report_form: {
             summaryAndResults: summaryAndResults.trim(),
-            strengthsAndLessons: strengthsAndLessons.trim(),
+            strengths: strengths.trim(),
+            weaknesses: weaknesses.trim(),
+            lessons: lessons.trim(),
             budgetSummary: budgetSummary.trim(),
             recommendations: recommendations.trim(),
             reporterName: reporterName.trim(),
@@ -338,7 +353,10 @@ export default function EventReportComposerPage() {
                     gap: 8,
                   }}
                 >
-                  <span>✅ {successMsg}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                    <CheckCircleIcon size={16} style={{ flexShrink: 0 }} />
+                    <span>{successMsg}</span>
+                  </span>
                   {createdDocUrl && (
                     <a
                       href={createdDocUrl}
@@ -376,18 +394,61 @@ export default function EventReportComposerPage() {
                 />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
-                  III. Ưu điểm, Hạn chế &amp; Bài học kinh nghiệm <span style={{ color: 'var(--status-red-text)' }}>*</span>
-                </label>
-                <textarea
-                  rows={4}
-                  required
-                  value={strengthsAndLessons}
-                  onChange={(e) => setStrengthsAndLessons(e.target.value)}
-                  placeholder="- Ưu điểm: ...\n- Hạn chế / Khó khăn: ...\n- Bài học kinh nghiệm cho lần tổ chức sau: ..."
-                  style={inputStyle}
-                />
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                  padding: '12px',
+                  borderRadius: 12,
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-color)',
+                }}
+              >
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                  III. Ưu điểm, Hạn chế &amp; Bài học kinh nghiệm
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, marginBottom: 5, color: 'var(--text-body)' }}>
+                    1. Ưu điểm <span style={{ color: 'var(--status-red-text)' }}>*</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={strengths}
+                    onChange={(e) => setStrengths(e.target.value)}
+                    placeholder="Những điểm làm tốt: công tác chuẩn bị, truyền thông, phối hợp nhân sự, sự hưởng ứng của sinh viên..."
+                    style={{ ...inputStyle, background: 'var(--bg-surface)' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, marginBottom: 5, color: 'var(--text-body)' }}>
+                    2. Hạn chế / Khó khăn <span style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--text-muted)' }}>(tùy chọn — bỏ trống tự ghi &ldquo;Không có.&rdquo;)</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={weaknesses}
+                    onChange={(e) => setWeaknesses(e.target.value)}
+                    placeholder="Các vấn đề phát sinh, thiếu sót về thời gian, thiết bị, nhân sự..."
+                    style={{ ...inputStyle, background: 'var(--bg-surface)' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, marginBottom: 5, color: 'var(--text-body)' }}>
+                    3. Bài học kinh nghiệm <span style={{ color: 'var(--status-red-text)' }}>*</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={lessons}
+                    onChange={(e) => setLessons(e.target.value)}
+                    placeholder="Rút kinh nghiệm cụ thể cho các lần tổ chức chương trình tiếp theo..."
+                    style={{ ...inputStyle, background: 'var(--bg-surface)' }}
+                  />
+                </div>
               </div>
 
               <div>
@@ -446,10 +507,11 @@ export default function EventReportComposerPage() {
 
               <div>
                 <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
-                  Link Folder Ảnh / Video minh chứng (Google Drive — tùy chọn)
+                  Link Folder Ảnh / Video minh chứng (Google Drive) <span style={{ color: 'var(--status-red-text)' }}>*</span>
                 </label>
                 <input
                   type="url"
+                  required
                   value={mediaFolderUrl}
                   onChange={(e) => setMediaFolderUrl(e.target.value)}
                   placeholder="https://drive.google.com/drive/folders/..."

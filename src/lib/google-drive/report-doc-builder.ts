@@ -47,7 +47,10 @@ export interface FinalReportFormData {
     total: number;
   };
   summaryAndResults: string;
-  strengthsAndLessons: string;
+  strengthsAndLessons?: string;
+  strengths?: string;
+  weaknesses?: string;
+  lessons?: string;
   budgetSummary?: string;
   recommendations?: string;
   reporterName: string;
@@ -108,6 +111,19 @@ export function buildFinalReportDocumentHtml(rawInput: FinalReportFormData): str
   <p style="${BODY_PARAGRAPH_STYLE}"><strong>5. Kho ảnh / video minh chứng:</strong> <a href="${escapeHtml(input.mediaFolderUrl)}">${escapeHtml(input.mediaFolderUrl)}</a></p>`
     : '';
 
+  const hasStructuredSection3 = Boolean(
+    input.strengths?.trim() || input.weaknesses?.trim() || input.lessons?.trim()
+  );
+  const section3Html = hasStructuredSection3
+    ? `
+  <p style="${BODY_PARAGRAPH_STYLE}"><strong>1. Ưu điểm:</strong></p>
+  ${paragraphs(input.strengths, 'Chưa nhập ưu điểm.')}
+  <p style="${BODY_PARAGRAPH_STYLE}"><strong>2. Hạn chế, khó khăn:</strong></p>
+  ${paragraphs(input.weaknesses, 'Không có.')}
+  <p style="${BODY_PARAGRAPH_STYLE}"><strong>3. Bài học kinh nghiệm:</strong></p>
+  ${paragraphs(input.lessons, 'Chưa nhập bài học kinh nghiệm.')}`
+    : paragraphs(input.strengthsAndLessons, 'Chưa nhập đánh giá ưu điểm, hạn chế và bài học kinh nghiệm.');
+
   return `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -159,7 +175,7 @@ export function buildFinalReportDocumentHtml(rawInput: FinalReportFormData): str
   ${paragraphs(input.summaryAndResults, 'Chưa nhập nội dung diễn biến và kết quả.')}
 
   ${sectionHeading('III. ƯU ĐIỂM, HẠN CHẾ VÀ BÀI HỌC KINH NGHIỆM')}
-  ${paragraphs(input.strengthsAndLessons, 'Chưa nhập đánh giá ưu điểm, hạn chế và bài học kinh nghiệm.')}
+  ${section3Html}
 
   ${sectionHeading('IV. KINH PHÍ THỰC HIỆN')}
   ${paragraphs(input.budgetSummary, 'Không phát sinh kinh phí / thực hiện theo kế hoạch đã duyệt.')}

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
+import { AlertTriangleIcon, CheckCircleIcon, CheckIcon } from '@/components/icons';
 import type { FinalReportStatus } from '@/lib/types';
 
 interface FinalReportRow {
@@ -151,12 +152,14 @@ export default function FinalReportsTab({
       setFeedback({ type: 'err', text: parsed.error });
       return;
     }
-    if (mediaDraft.trim()) {
-      const parsedM = parseGoogleDriveUrl(mediaDraft);
-      if (!parsedM.valid) {
-        setFeedback({ type: 'err', text: `Link Ảnh/Video: ${parsedM.error}` });
-        return;
-      }
+    if (!mediaDraft.trim()) {
+      setFeedback({ type: 'err', text: 'Vui lòng dán Link Folder Ảnh / Video minh chứng (Google Drive).' });
+      return;
+    }
+    const parsedM = parseGoogleDriveUrl(mediaDraft);
+    if (!parsedM.valid) {
+      setFeedback({ type: 'err', text: `Link Ảnh/Video: ${parsedM.error}` });
+      return;
     }
     setBusyId(eventId);
     try {
@@ -355,9 +358,16 @@ export default function FinalReportsTab({
             color: 'var(--status-red-text)',
             fontSize: 13,
             fontWeight: 600,
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 10,
+            lineHeight: 1.5,
           }}
         >
-          ⚠️ Đơn vị hiện có <strong>{data.summary.overdue} chương trình</strong> đã kết thúc quá {data.graceDays} ngày chưa nộp Báo cáo tổng kết nên <strong>chức năng trình kế hoạch mới đang tạm khóa</strong>. Hãy nộp bù báo cáo ngay bên dưới để mở khóa tự động!
+          <AlertTriangleIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>
+            Đơn vị hiện có <strong>{data.summary.overdue} chương trình</strong> đã kết thúc quá {data.graceDays} ngày chưa nộp Báo cáo tổng kết nên <strong>chức năng trình kế hoạch mới đang tạm khóa</strong>. Hãy nộp bù báo cáo ngay bên dưới để mở khóa tự động!
+          </span>
         </div>
       )}
 
@@ -496,8 +506,9 @@ export default function FinalReportsTab({
                       </Link>
 
                       {isApproved ? (
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--tint-green-bg)', color: 'var(--status-green-text)', border: '1px solid var(--tint-green-border)' }}>
-                          ✓ Đã xác nhận
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--tint-green-bg)', color: 'var(--status-green-text)', border: '1px solid var(--tint-green-border)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <CheckCircleIcon size={12} />
+                          <span>Đã xác nhận</span>
                         </span>
                       ) : isSubmitted ? (
                         <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--tint-blue-bg)', color: 'var(--text-brand)', border: '1px solid var(--tint-blue-border)' }}>
@@ -630,9 +641,17 @@ export default function FinalReportsTab({
                             fontSize: 12,
                             fontWeight: 700,
                             cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
                           }}
                         >
-                          {busyId === item.event_id ? '...' : '✓ Xác nhận & Chốt'}
+                          {busyId === item.event_id ? '...' : (
+                            <>
+                              <CheckIcon size={13} />
+                              <span>Xác nhận &amp; Chốt</span>
+                            </>
+                          )}
                         </button>
                         <button
                           type="button"
@@ -685,9 +704,10 @@ export default function FinalReportsTab({
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                       <input
                         type="url"
+                        required
                         value={mediaDraft}
                         onChange={(e) => setMediaDraft(e.target.value)}
-                        placeholder="Link Folder Ảnh / Video chương trình (Google Drive — tùy chọn)..."
+                        placeholder="Link Folder Ảnh / Video minh chứng (bắt buộc mở quyền Xem)..."
                         style={{
                           flex: '1 1 260px',
                           padding: '8px 11px',
