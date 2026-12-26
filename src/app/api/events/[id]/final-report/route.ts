@@ -9,7 +9,8 @@ import {
   archiveDriveUrlToProjectFolder,
   createFinalReportDocInProjectFolder,
 } from '@/lib/google-drive/archive';
-import { buildFinalReportDocumentHtml, resolveUnitDisplayName } from '@/lib/google-drive/report-doc-builder';
+import { resolveUnitDisplayName } from '@/lib/google-drive/report-doc-builder';
+import { buildFinalReportDocxBuffer } from '@/lib/google-drive/report-docx-builder';
 import { processQueuedEventMediaArchives } from '@/lib/google-drive/media-queue';
 import { OFFICIAL_UNITS } from '@/lib/constants/units';
 import { fetchAllRows } from '@/lib/supabase/pagination';
@@ -258,7 +259,7 @@ export async function POST(
     const endVn = endRaw ? new Date(endRaw).toLocaleDateString('vi-VN') : '';
     const dateRange = startVn && endVn && startVn !== endVn ? `${startVn} → ${endVn}` : startVn || 'Theo kế hoạch';
 
-    const html = buildFinalReportDocumentHtml({
+    const docxBuffer = await buildFinalReportDocxBuffer({
       eventName: event.event_name || 'Chương trình',
       organizationUnit: orgUnit,
       semester: event.semester || 'Năm học hiện tại',
@@ -283,7 +284,7 @@ export async function POST(
     });
 
     const docRes = await createFinalReportDocInProjectFolder({
-      html,
+      docxBuffer,
       semester: event.semester || 'Chưa xếp kỳ',
       unitName: orgUnit,
       projectTitle: event.event_name || eventId,

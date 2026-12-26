@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useCallback, useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/Header';
@@ -16,6 +16,7 @@ import SemesterManagerSection from '@/components/SemesterManagerSection';
 import GraduatedCohortsManager from '@/components/GraduatedCohortsManager';
 import PushBroadcastManager from '@/components/PushBroadcastManager';
 import AdminOverviewDashboard from '@/components/AdminOverviewDashboard';
+import FinalReportsTab from '@/components/FinalReportsTab';
 import {
   UsersIcon,
   CalendarIcon,
@@ -59,12 +60,13 @@ import { parsePenaltyNotes, type ParsedPenaltyItem, hasActiveManualBan } from '@
 import type { Event, User, EventProposal, Room, UserPenalty, UserTier } from '@/lib/types';
 import styles from './page.module.css';
 
-type SuperAdminTab = 'overview' | 'events' | 'proposals' | 'officers' | 'rooms' | 'units' | 'students' | 'delegates' | 'blacklist' | 'ranking' | 'settings';
+type SuperAdminTab = 'overview' | 'events' | 'proposals' | 'reports' | 'officers' | 'rooms' | 'units' | 'students' | 'delegates' | 'blacklist' | 'ranking' | 'settings';
 
 const VALID_SUPER_ADMIN_TABS = new Set<SuperAdminTab>([
   'overview',
   'events',
   'proposals',
+  'reports',
   'officers',
   'rooms',
   'units',
@@ -101,6 +103,16 @@ function SuperAdminContent() {
   const [students, setStudents] = useState<User[]>([]);
   const [penalties, setPenalties] = useState<UserPenalty[]>([]);
   const [delegates, setDelegates] = useState<any[]>([]);
+  const [finalReportsBadgeCount, setFinalReportsBadgeCount] = useState<number | undefined>(undefined);
+  const handleFinalReportsBadgeChange = useCallback((count: number) => {
+    setFinalReportsBadgeCount((prev) => {
+      if (prev === count) return prev;
+      if (typeof window !== 'undefined') {
+        queueMicrotask(() => window.dispatchEvent(new Event('hdd:pending-counts-changed')));
+      }
+      return count;
+    });
+  }, []);
 
   // Loading states for smooth initial render without flashing defaults
   const [statsLoading, setStatsLoading] = useState(true);
@@ -2050,6 +2062,7 @@ function SuperAdminContent() {
         superAdminBadges={{
           events: events.length,
           proposals: proposals.filter((p) => p.status === 'pending').length,
+          ...(typeof finalReportsBadgeCount === 'number' ? { reports: finalReportsBadgeCount } : {}),
           officers: officers.length,
           rooms: rooms.length,
           units: unitsList.length,
@@ -3135,6 +3148,15 @@ function SuperAdminContent() {
                   </tbody>
                 </table>
               </div>
+            </section>
+          </div>
+        )}
+
+        {/* TAB: DUYỆT BÁO CÁO TỔNG KẾT */}
+        {activeTab === 'reports' && (
+          <div className={styles.tabContent}>
+            <section className={styles.section}>
+              <FinalReportsTab onBadgeCountChange={handleFinalReportsBadgeChange} />
             </section>
           </div>
         )}

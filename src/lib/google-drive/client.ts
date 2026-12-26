@@ -350,3 +350,64 @@ export async function createGoogleDocFromHtml(params: {
     webViewLink: data.webViewLink || `https://docs.google.com/document/d/${data.id}/edit`,
   };
 }
+
+/**
+ * Creates a native Google Docs file by uploading a real OOXML (.docx) binary buffer
+ * via multipart upload (`mimeType: application/vnd.google-apps.document`).
+ * Unlike HTML import, Google Docs preserves A4 page size, exact margins, borderless tables,
+ * Times New Roman default font, real underlines/rules, and keepNext heading rules.
+ */
+export async function createGoogleDocFromDocx(params: {
+  title: string;
+  docxBuffer: Buffer;
+  parentId: string;
+}): Promise<{ id: string; webViewLink: string }> {
+  const token = await fetchAccessToken();
+  const boundary = `hdd_docx_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  const metadata = JSON.stringify({
+    name: params.title.trim().slice(0, 180),
+    mimeType: 'application/vnd.google-apps.document',
+    parents: [params.parentId],
+  });
+
+  const head = Buffer.from(
+    `--${boundary}\r\n` +
+      `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+      `${metadata}\r\n` +
+      `--${boundary}\r\n` +
+      `Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\n`,
+    'utf-8'
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--`, 'utf-8');
+  const multipartBody = Buffer.concat([head, params.docxBuffer, tail]);
+
+  const res = await fetch(
+    `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=${encodeURIComponent(
+      'id,webViewLink'
+    )}&supportsAllDrives=true`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': `multipart/related; boundary=${boundary}`,
+        'Content-Length': String(multipartBody.length),
+      },
+      body: new Uint8Array(multipartBody),
+    }
+  );
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.id) {
+    const errMsg =
+      data?.error?.message ||
+      (typeof data?.error === 'string' ? data.error : `Drive upload HTTP ${res.status}`);
+    const err: Error & { status?: number } = new Error(errMsg);
+    err.status = res.status;
+    throw err;
+  }
+
+  return {
+    id: data.id,
+    webViewLink: data.webViewLink || `https://docs.google.com/document/d/${data.id}/edit`,
+  };
+}

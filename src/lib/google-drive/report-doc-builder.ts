@@ -108,7 +108,7 @@ export function buildFinalReportDocumentHtml(rawInput: FinalReportFormData): str
 
   const mediaLine = input.mediaFolderUrl && /^https:\/\//i.test(input.mediaFolderUrl.trim())
     ? `
-  <p style="${BODY_PARAGRAPH_STYLE}"><strong>5. Kho ảnh / video minh chứng:</strong> <a href="${escapeHtml(input.mediaFolderUrl)}">${escapeHtml(input.mediaFolderUrl)}</a></p>`
+  <p style="margin:0 0 6pt 0;text-align:left;text-indent:28pt;line-height:1.35;"><strong>5. Kho ảnh / video minh chứng:</strong> <a href="${escapeHtml(input.mediaFolderUrl)}" style="color:#1155cc;word-break:break-all;">${escapeHtml(input.mediaFolderUrl)}</a></p>`
     : '';
 
   const hasStructuredSection3 = Boolean(
@@ -133,15 +133,15 @@ export function buildFinalReportDocumentHtml(rawInput: FinalReportFormData): str
 <body>
   <div style="font-family:'Times New Roman',Times,serif;font-size:14pt;color:#000000;line-height:1.4;margin:0;padding:0;">
   <!-- Phần đầu: Cơ quan ban hành (trái) | Tiêu ngữ Đoàn + địa danh, ngày tháng (phải) -->
-  <table style="width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:6pt;">
+  <table border="0" style="width:100%;table-layout:fixed;border:0 none;border-collapse:collapse;margin-bottom:6pt;">
     <tr>
-      <td style="width:58%;vertical-align:top;text-align:center;padding:0 6pt 0 0;">
+      <td style="width:58%;border:0 none;vertical-align:top;text-align:center;padding:0 6pt 0 0;">
         <div style="font-size:10pt;line-height:1.25;">ĐOÀN HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH<br/>VIỄN THÔNG CƠ SỞ TẠI THÀNH PHỐ HỒ CHÍ MINH</div>
         <div style="font-size:11pt;font-weight:700;line-height:1.25;margin-top:3pt;text-wrap:balance;">${unitUpper}</div>
         <div style="width:70pt;border-bottom:0.75pt solid #000000;margin:3pt auto 5pt auto;"></div>
         <div style="font-size:11pt;">Số: ........../BC-BTC</div>
       </td>
-      <td style="width:42%;vertical-align:top;text-align:center;padding:0 0 0 6pt;">
+      <td style="width:42%;border:0 none;vertical-align:top;text-align:center;padding:0 0 0 6pt;">
         <div style="font-size:11pt;font-weight:700;line-height:1.25;">ĐOÀN TNCS HỒ CHÍ MINH</div>
         <div style="width:105pt;border-bottom:0.75pt solid #000000;margin:3pt auto 5pt auto;"></div>
         <div style="font-size:11pt;font-style:italic;line-height:1.25;">Thành phố Hồ Chí Minh,<br/>ngày ${escapeHtml(dd)} tháng ${escapeHtml(mm)} năm ${escapeHtml(yyyy)}</div>
@@ -186,14 +186,14 @@ export function buildFinalReportDocumentHtml(rawInput: FinalReportFormData): str
   <p style="${BODY_PARAGRAPH_STYLE}">Trên đây là báo cáo tổng kết chương trình “${escapeHtml(input.eventName)}” của ${escapeHtml(input.organizationUnit)}, kính báo cáo Ban Thường vụ Đoàn Học viện Công nghệ Bưu chính Viễn thông Cơ sở tại Thành phố Hồ Chí Minh./.</p>
 
   <!-- Nơi nhận (trái) | Quyền hạn, chức vụ, chữ ký (phải) -->
-  <table style="width:100%;table-layout:fixed;border-collapse:collapse;margin-top:12pt;">
+  <table border="0" style="width:100%;table-layout:fixed;border:0 none;border-collapse:collapse;margin-top:12pt;">
     <tr>
-      <td style="width:46%;vertical-align:top;font-size:12pt;">
+      <td style="width:46%;border:0 none;vertical-align:top;font-size:12pt;">
         <div style="font-weight:700;font-style:italic;">Nơi nhận:</div>
         <div>- Như trên;</div>
         <div>- Lưu: VT, ${escapeHtml(input.organizationUnit)}.</div>
       </td>
-      <td style="width:54%;vertical-align:top;text-align:center;">
+      <td style="width:54%;border:0 none;vertical-align:top;text-align:center;">
         <div style="font-weight:700;">TM. BAN TỔ CHỨC</div>
         <div style="font-weight:700;margin-top:2pt;">${escapeHtml(input.reporterRole || 'NGƯỜI LẬP BÁO CÁO').toUpperCase()}</div>
         <div style="font-style:italic;font-size:12pt;margin-top:2pt;">(Ký, ghi rõ họ tên)</div>

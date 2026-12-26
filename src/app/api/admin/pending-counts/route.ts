@@ -9,8 +9,13 @@ const CACHE_TTL_MS = 30_000;
 interface PendingCountsCache {
   pending_proposals: number;
   pending_office_borrows: number;
+  pending_final_reports: number;
   expiresAt: number;
-  inflight: Promise<{ pending_proposals: number; pending_office_borrows: number }> | null;
+  inflight: Promise<{
+    pending_proposals: number;
+    pending_office_borrows: number;
+    pending_final_reports: number;
+  }> | null;
 }
 
 function getCache(): PendingCountsCache {
@@ -19,6 +24,7 @@ function getCache(): PendingCountsCache {
     g.__hddAdminPendingCounts = {
       pending_proposals: 0,
       pending_office_borrows: 0,
+      pending_final_reports: 0,
       expiresAt: 0,
       inflight: null,
     };
@@ -32,13 +38,14 @@ async function fetchCounts(supabase: any) {
     return {
       pending_proposals: cache.pending_proposals,
       pending_office_borrows: cache.pending_office_borrows,
+      pending_final_reports: cache.pending_final_reports,
     };
   }
   if (cache.inflight) return cache.inflight;
 
   const task = (async () => {
     try {
-      const [propRes, borrowRes] = await Promise.all([
+      const [propRes, borrowRes, reportRes] = await Promise.all([
         supabase
           .from('event_proposals')
           .select('*', { count: 'exact', head: true })
@@ -47,19 +54,26 @@ async function fetchCounts(supabase: any) {
           .from('office_borrow_requests')
           .select('*', { count: 'exact', head: true })
           .eq('status', 'pending'),
+        supabase
+          .from('events')
+          .select('*', { count: 'exact', head: true })
+          .eq('final_report_status', 'submitted'),
       ]);
 
       const pending_proposals = Number(propRes.count) || 0;
       const pending_office_borrows = Number(borrowRes.count) || 0;
+      const pending_final_reports = Number(reportRes?.count) || 0;
 
       cache.pending_proposals = pending_proposals;
       cache.pending_office_borrows = pending_office_borrows;
+      cache.pending_final_reports = pending_final_reports;
       cache.expiresAt = Date.now() + CACHE_TTL_MS;
-      return { pending_proposals, pending_office_borrows };
+      return { pending_proposals, pending_office_borrows, pending_final_reports };
     } catch {
       return {
         pending_proposals: cache.pending_proposals,
         pending_office_borrows: cache.pending_office_borrows,
+        pending_final_reports: cache.pending_final_reports,
       };
     } finally {
       cache.inflight = null;
@@ -87,7 +101,7 @@ export async function GET() {
   if (!isPrivileged) {
     return NextResponse.json({
       success: true,
-      data: { pending_proposals: 0, pending_office_borrows: 0 },
+      data: { pending_proposals: 0, pending_office_borrows: 0, pending_final_reports: 0 },
     });
   }
 

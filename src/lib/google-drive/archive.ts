@@ -16,6 +16,7 @@ import {
   copyDriveFile,
   listFolderChildren,
   createGoogleDocFromHtml,
+  createGoogleDocFromDocx,
   DRIVE_FOLDER_MIME_TYPE,
 } from '@/lib/google-drive/client';
 import type { DriveArchiveStatus } from '@/lib/types';
@@ -510,11 +511,12 @@ export async function archiveMediaFolderLowPriority(
 }
 
 /**
- * Generates a native Google Docs file from standardized HTML directly inside
- * the project's `02_BaoCaoTongKet` folder on the Youth Union Google Drive.
+ * Generates a native Google Docs file from a true OOXML (.docx) buffer (or HTML fallback)
+ * directly inside the project's `02_BaoCaoTongKet` folder on the Youth Union Google Drive.
  */
 export async function createFinalReportDocInProjectFolder(params: {
-  html: string;
+  docxBuffer?: Buffer;
+  html?: string;
   semester?: string | null;
   unitName?: string | null;
   projectTitle: string;
@@ -564,11 +566,17 @@ export async function createFinalReportDocInProjectFolder(params: {
     const titleTag = sanitizeDriveSegment(params.projectTitle, 'SuKien').slice(0, 50);
     const docTitle = `[${unitTag}]_[BCTK]_${stamp}_${titleTag}`;
 
-    const created = await createGoogleDocFromHtml({
-      title: docTitle,
-      html: params.html,
-      parentId: reportFolder.id,
-    });
+    const created = params.docxBuffer
+      ? await createGoogleDocFromDocx({
+          title: docTitle,
+          docxBuffer: params.docxBuffer,
+          parentId: reportFolder.id,
+        })
+      : await createGoogleDocFromHtml({
+          title: docTitle,
+          html: params.html || '',
+          parentId: reportFolder.id,
+        });
 
     return {
       ok: true,

@@ -23,6 +23,7 @@ import {
   ClockIcon,
   UsersIcon,
   SettingsIcon,
+  InboxIcon,
 } from '@/components/icons';
 import DualLogos from '@/components/DualLogos';
 import UserMenuDropdown from '@/components/UserMenuDropdown';
@@ -36,6 +37,7 @@ export type SuperAdminSidebarTab =
   | 'overview'
   | 'events'
   | 'proposals'
+  | 'reports'
   | 'officers'
   | 'rooms'
   | 'units'
@@ -48,6 +50,7 @@ export type SuperAdminSidebarTab =
 interface AdminPendingCounts {
   pending_proposals: number;
   pending_office_borrows: number;
+  pending_final_reports: number;
 }
 
 const PENDING_CACHE_TTL_MS = 60_000;
@@ -68,12 +71,13 @@ async function fetchAdminPendingCounts(force = false): Promise<AdminPendingCount
         const data: AdminPendingCounts = {
           pending_proposals: Number(json.data.pending_proposals) || 0,
           pending_office_borrows: Number(json.data.pending_office_borrows) || 0,
+          pending_final_reports: Number(json.data.pending_final_reports) || 0,
         };
         pendingClientCache = { data, expiresAt: Date.now() + PENDING_CACHE_TTL_MS };
         return data;
       }
     } catch {}
-    return pendingClientCache?.data || { pending_proposals: 0, pending_office_borrows: 0 };
+    return pendingClientCache?.data || { pending_proposals: 0, pending_office_borrows: 0, pending_final_reports: 0 };
   })().finally(() => {
     pendingClientInflight = null;
   });
@@ -289,7 +293,7 @@ export default function Header({
 
   const shouldTrackPending = Boolean(effectiveUser && (isSuperAdmin || isOfficeAdmin || canViewProposals));
   const [adminPending, setAdminPending] = useState<AdminPendingCounts>(
-    () => pendingClientCache?.data || { pending_proposals: 0, pending_office_borrows: 0 }
+    () => pendingClientCache?.data || { pending_proposals: 0, pending_office_borrows: 0, pending_final_reports: 0 }
   );
 
   useEffect(() => {
@@ -324,6 +328,11 @@ export default function Header({
       : adminPending.pending_proposals
     : 0;
   const pendingOfficeBorrows = isOfficeAdmin ? adminPending.pending_office_borrows : 0;
+  const pendingReports = isSuperAdmin
+    ? typeof superAdminBadges?.reports === 'number'
+      ? superAdminBadges.reports
+      : adminPending.pending_final_reports
+    : 0;
   const totalAdminPending = pendingProposals + pendingOfficeBorrows;
 
   const studentLcd = effectiveUser ? resolveStudentLcd(effectiveUser.class_id, effectiveUser.mssv) : null;
@@ -807,6 +816,7 @@ export default function Header({
                       { id: 'overview', label: 'Tổng quan Điều hành', icon: <BadgeMedalIcon size={17} /> },
                       { id: 'events', label: 'Quản lý Sự kiện', icon: <CalendarIcon size={17} /> },
                       { id: 'proposals', label: 'Duyệt Kế Hoạch', icon: <FileTextIcon size={17} /> },
+                      { id: 'reports', label: 'Duyệt Báo Cáo', icon: <InboxIcon size={17} /> },
                       { id: 'officers', label: 'Cán Bộ & Phân Quyền', icon: <UsersIcon size={17} /> },
                       { id: 'rooms', label: 'Địa Điểm & Phòng', icon: <SettingsIcon size={17} /> },
                       { id: 'units', label: 'Đơn Vị / LCĐ', icon: <BuildingIcon size={17} /> },
@@ -821,8 +831,10 @@ export default function Header({
                     const badgeVal =
                       item.id === 'proposals'
                         ? pendingProposals
+                        : item.id === 'reports'
+                        ? pendingReports
                         : superAdminBadges?.[item.id];
-                    const isAlertBadge = item.id === 'proposals' || item.id === 'blacklist';
+                    const isAlertBadge = item.id === 'proposals' || item.id === 'reports' || item.id === 'blacklist';
                     if (isSuperAdminPage && onSelectSuperAdminTab) {
                       return (
                         <button
@@ -843,9 +855,9 @@ export default function Header({
                           </span>
                           {typeof badgeVal === 'number' && badgeVal > 0 && (
                             <span
-                              className={item.id === 'proposals' ? styles.sidebarBadgeRed : undefined}
+                              className={item.id === 'proposals' || item.id === 'reports' ? styles.sidebarBadgeRed : undefined}
                               style={
-                                item.id === 'proposals'
+                                item.id === 'proposals' || item.id === 'reports'
                                   ? undefined
                                   : {
                                       fontSize: '0.7rem',
@@ -872,7 +884,7 @@ export default function Header({
                       >
                         <span className={styles.sidebarIcon}>{item.icon}</span>
                         <span className={styles.sidebarLabel}>{item.label}</span>
-                        {item.id === 'proposals' && typeof badgeVal === 'number' && badgeVal > 0 && (
+                        {(item.id === 'proposals' || item.id === 'reports') && typeof badgeVal === 'number' && badgeVal > 0 && (
                           <span className={styles.sidebarBadgeRed}>
                             {badgeVal > 99 ? '99+' : badgeVal}
                           </span>
