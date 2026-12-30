@@ -14,7 +14,7 @@ const SLIDES: SlideItem[] = [
   {
     file: 'S03_01_TapThe_BCH_Doan.webp',
     tag: 'Đoàn Thanh niên Học viện',
-    title: 'Tập thể Ban Chấp hành Đoàn Học viện Phân hiệu TP.HCM',
+    title: 'Tham quan Bảo tàng Phụ nữ Nam Bộ',
     focal: 'center 42%',
   },
   {
@@ -31,8 +31,8 @@ const SLIDES: SlideItem[] = [
   },
   {
     file: 'S20_01_TuyenDuong_SV5T_ChinhPhu.webp',
-    tag: 'Sinh viên 5 tốt',
-    title: 'Lễ tuyên dương Sinh viên 5 tốt tiêu biểu',
+    tag: 'Đoàn Thanh niên Chính phủ',
+    title: 'Lễ tổng kết Tuần lễ Tài năng Sinh viên Chính phủ năm 2026',
     focal: 'center 46%',
   },
   {
