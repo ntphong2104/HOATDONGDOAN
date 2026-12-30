@@ -84,22 +84,20 @@
 }
 
 .doneButton {
-  padding: 0.75rem 2rem;
-  background: #2563eb;
+  padding: 0.68rem 1.75rem;
+  background: var(--ptit-red, #c8102e);
   color: white;
   border: none;
-  border-radius: 30px;
-  font-weight: 700;
-  font-size: 0.95rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
   cursor: pointer;
   margin-top: 0.5rem;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  transition: background 0.14s ease;
 }
 
 .doneButton:hover {
-  background: #1d4ed8;
-  transform: translateY(-1px);
+  background: var(--ptit-red-hover, #a60d26);
 }
 
 .doneButton:active {

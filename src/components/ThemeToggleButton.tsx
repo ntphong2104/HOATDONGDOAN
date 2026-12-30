@@ -238,9 +238,9 @@ export default function ThemeToggleButton({
         aria-label={triggerLabel}
       >
         {resolvedTheme === 'dark' ? (
-          <MoonIcon size={17} color="#93c5fd" />
+          <MoonIcon size={16} color="currentColor" />
         ) : (
-          <SunIcon size={18} color={variant === 'floating' ? '#d97706' : '#fde047'} />
+          <SunIcon size={17} color="currentColor" />
         )}
       </button>
     </div>

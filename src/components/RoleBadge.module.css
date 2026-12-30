@@ -2,39 +2,36 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
+  border-radius: 6px;
   font-weight: 500;
   white-space: nowrap;
+  line-height: 1.2;
 }
 
 .sm {
-  padding: 0.125rem 0.5rem;
-  font-size: 0.75rem;
+  padding: 0.12rem 0.42rem;
+  font-size: 0.7rem;
 }
 
 .md {
-  padding: 0.25rem 0.75rem;
-  font-size: 0.875rem;
+  padding: 0.16rem 0.5rem;
+  font-size: 0.73rem;
 }
 
-/* Colors based on role */
 .participant {
   background-color: var(--tint-green-bg);
   color: var(--status-green-text);
   border: 1px solid var(--tint-green-border);
-  font-weight: 700;
 }
 
 .volunteer {
   background-color: var(--tint-amber-bg);
   color: var(--status-amber-text);
   border: 1px solid var(--tint-amber-border);
-  font-weight: 700;
 }
 
 .organizer {
-  background-color: var(--tint-red-bg);
-  color: var(--status-red-text);
-  border: 1px solid var(--tint-red-border);
-  font-weight: 700;
+  background-color: var(--tint-blue-bg);
+  color: var(--text-brand);
+  border: 1px solid var(--tint-blue-border);
 }

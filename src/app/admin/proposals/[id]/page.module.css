@@ -101,9 +101,9 @@
 }
 
 .stepCurrent {
-  background: #2563eb;
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
-  box-shadow: 0 0 0 4px var(--tint-blue-strong);
+  box-shadow: 0 0 0 4px var(--ptit-red-soft);
 }
 
 .stepWaiting {

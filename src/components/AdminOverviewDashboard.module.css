@@ -92,13 +92,14 @@
 }
 
 .btnPrimary {
-  border: 1px solid var(--brand-accent);
-  background: #1d4ed8;
+  border: 1px solid var(--ptit-red, #c8102e);
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: #1e40af;
+  background: var(--ptit-red-hover, #a60d26);
+  border-color: var(--ptit-red-hover, #a60d26);
 }
 
 .btnSecondary:disabled,
@@ -342,8 +343,8 @@
 
 .barFill {
   width: 100%;
-  background: #1d4ed8;
-  border-radius: 6px 6px 0 0;
+  background: var(--text-primary);
+  border-radius: 4px 4px 0 0;
   min-height: 3px;
   transition: height 0.25s ease;
 }
@@ -468,9 +469,9 @@
 }
 
 .pillTabActive {
-  background: #1d4ed8;
-  border-color: var(--brand-accent);
-  color: #ffffff;
+  background: var(--pill-active-bg);
+  border-color: var(--pill-active-border);
+  color: var(--pill-active-fg);
 }
 
 .inactiveClubBox {

@@ -256,14 +256,14 @@ export default function GraduatedCohortsManager({ onCohortChanged }: GraduatedCo
             disabled={saving || loading}
             style={{
               padding: '0.48rem 1.05rem',
-              borderRadius: 9,
-              border: hasUnsavedChanges ? '2px solid #f59e0b' : 'none',
-              background: '#1d4ed8',
+              borderRadius: 8,
+              border: hasUnsavedChanges ? '1.5px solid #f59e0b' : 'none',
+              background: 'var(--ptit-red, #c8102e)',
               color: '#ffffff',
               fontSize: '0.82rem',
-              fontWeight: 800,
+              fontWeight: 600,
               cursor: saving ? 'not-allowed' : 'pointer',
-              boxShadow: hasUnsavedChanges ? '0 0 0 3px rgba(245, 158, 11, 0.2)' : 'none',
+              boxShadow: hasUnsavedChanges ? '0 0 0 2px rgba(245, 158, 11, 0.2)' : 'none',
             }}
           >
             {saving ? 'Đang lưu...' : `Lưu cấu hình (${activeMatrixRuleCount} nhóm)`}
@@ -493,7 +493,7 @@ export default function GraduatedCohortsManager({ onCohortChanged }: GraduatedCo
               {/* Header */}
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                  background: '#dc2626',
                   color: '#ffffff',
                   padding: '1rem 1.25rem',
                   display: 'flex',

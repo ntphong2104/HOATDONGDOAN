@@ -1244,14 +1244,9 @@ export default function EventBulkImportModal({
                   disabled={loading || previewData.students.length === 0}
                   className={styles.submitButton}
                   style={{
-                    background:
-                      (previewData.warnings_count ?? 0) > 0 &&
-                      (previewData.summary?.already_checked_in ?? 0) === 0 &&
-                      !previewData.summary?.capacity?.is_overflow
-                        ? '#2563eb'
-                        : previewData.summary?.capacity?.is_overflow
-                        ? '#dc2626'
-                        : '#2563eb',
+                    background: previewData.summary?.capacity?.is_overflow
+                      ? '#dc2626'
+                      : 'var(--ptit-red, #c8102e)',
                   }}
                 >
                   {loading ? (

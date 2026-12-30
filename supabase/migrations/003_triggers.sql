@@ -22,6 +22,7 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS trg_block_closed_event ON public.check_ins;
 CREATE TRIGGER trg_block_closed_event
     BEFORE INSERT ON public.check_ins
     FOR EACH ROW

@@ -341,10 +341,10 @@ export default function SemesterManagerSection({ onSaved }: SemesterManagerSecti
             padding: '0 1rem',
             borderRadius: 8,
             border: 'none',
-            background: '#1d4ed8',
+            background: 'var(--ptit-red, #c8102e)',
             color: '#ffffff',
             fontSize: '0.84rem',
-            fontWeight: 700,
+            fontWeight: 600,
             cursor: 'pointer',
           }}
         >

@@ -165,16 +165,14 @@
   gap: 0.85rem;
   padding: 1.25rem 1.15rem;
   background: var(--bg-surface);
-  border-radius: 16px;
-  border: 2px dashed var(--tint-blue-border);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.06);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
   position: relative;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.15s ease;
 }
 
 .externalScanBoxActive {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+  border-color: var(--text-primary);
 }
 
 .externalHeader {
@@ -232,24 +230,22 @@
 
 .externalInput {
   width: 100%;
-  padding: 0.95rem 1.15rem;
-  border-radius: 12px;
-  border: 2px solid #2563eb;
-  font-size: 1.15rem;
-  font-weight: 700;
+  padding: 0.9rem 1.1rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-strong);
+  font-size: 1.1rem;
+  font-weight: 600;
   text-align: center;
   outline: none;
   background: var(--bg-subtle);
   color: var(--text-primary);
-  box-shadow: var(--card-shadow);
-  transition: all 0.2s;
+  transition: border-color 0.15s ease;
   letter-spacing: 0.03em;
 }
 
 .externalInput:focus {
   background: var(--bg-surface);
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+  border-color: var(--ptit-red, #c8102e);
 }
 
 .externalInputHint {

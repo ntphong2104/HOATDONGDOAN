@@ -450,9 +450,9 @@ export default function SecurityDashboardClient({
                                   <td style={{ padding: '0.4rem 0.6rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                                     <span style={{
                                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                      width: '20px', height: '20px', borderRadius: '50%',
-                                      background: '#1d4ed8', color: '#fff',
-                                      fontSize: '0.65rem', fontWeight: 800, marginRight: '0.35rem',
+                                      width: '20px', height: '20px', borderRadius: '6px',
+                                      background: 'var(--pill-active-bg, #18181b)', color: 'var(--pill-active-fg, #ffffff)',
+                                      fontSize: '0.65rem', fontWeight: 700, marginRight: '0.35rem',
                                     }}>{sIdx + 1}</span>
                                     {sess.name || `Buổi ${sIdx + 1}`}
                                   </td>

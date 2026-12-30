@@ -296,7 +296,7 @@ export default function OfficeDutyPage() {
                           type="button"
                           disabled={busyKey === `${sh.id}_check_out`}
                           onClick={() => handleAttendance(sh.id, 'check_out')}
-                          style={{ padding: '0.55rem 1.05rem', borderRadius: 9, border: 'none', background: '#1d4ed8', color: '#fff', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
+                          style={{ padding: '0.55rem 1.05rem', borderRadius: 8, border: 'none', background: 'var(--btn-dark-bg)', color: '#fff', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}
                         >
                           {busyKey === `${sh.id}_check_out` ? 'Đang xử lý...' : 'Check-out hết ca'}
                         </button>

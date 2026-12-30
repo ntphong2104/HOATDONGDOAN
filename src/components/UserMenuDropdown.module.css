@@ -5,21 +5,22 @@
 .triggerButton {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.32rem 0.7rem;
-  background: var(--header-ctrl-bg, rgba(255, 255, 255, 0.12));
-  border: 1px solid var(--header-ctrl-border, rgba(255, 255, 255, 0.2));
-  border-radius: 10px;
-  color: #ffffff;
-  font-size: 0.84rem;
-  font-weight: 600;
+  gap: 0.45rem;
+  height: 34px;
+  padding: 0 0.62rem;
+  background: var(--header-ctrl-bg);
+  border: 1px solid var(--header-ctrl-border);
+  border-radius: 8px;
+  color: var(--header-fg, #18181b);
+  font-size: 0.82rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  transition: background 0.14s ease, border-color 0.14s ease;
   user-select: none;
 }
 
 .triggerButton:hover {
-  background: var(--header-ctrl-hover, rgba(255, 255, 255, 0.22));
+  background: var(--header-ctrl-hover);
   border-color: var(--border-strong);
 }
 
@@ -28,11 +29,11 @@
 }
 
 .avatar {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--border-color);
   flex-shrink: 0;
 }
 
@@ -40,14 +41,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  font-size: 0.75rem;
-  font-weight: 800;
+  font-size: 0.72rem;
+  font-weight: 700;
   color: #ffffff;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  background: var(--ptit-red, #c8102e);
   flex-shrink: 0;
   line-height: 1;
 }
@@ -71,16 +71,16 @@
 /* Dropdown Menu Box */
 .dropdownMenu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   right: 0;
-  width: 280px;
+  width: 276px;
   background: var(--bg-elevated);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow: var(--dropdown-shadow);
   border: 1px solid var(--border-color);
   overflow: hidden;
   z-index: 1000;
-  animation: slideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slideDown 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes slideDown {
@@ -205,8 +205,7 @@
 
 .menuItem:hover {
   background: var(--bg-muted);
-  color: var(--text-brand);
-  transform: translateX(2px);
+  color: var(--text-primary);
 }
 
 .menuItemIcon {

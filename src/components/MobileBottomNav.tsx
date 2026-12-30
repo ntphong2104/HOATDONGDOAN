@@ -66,30 +66,30 @@ export default function MobileBottomNav({
         {
           key: 'home',
           href: '/?view=student',
-          label: 'Thẻ QR',
+          label: 'Tổng quan',
           active: isHomeActive,
-          icon: <QrCodeIcon size={20} />,
+          icon: <QrCodeIcon size={19} />,
         },
         {
           key: 'events',
           href: '/events',
           label: 'Sự kiện',
           active: isEventsActive,
-          icon: <CalendarIcon size={20} />,
-        },
-        {
-          key: 'ranking',
-          href: '/ranking',
-          label: 'Xếp hạng',
-          active: isRankingActive,
-          icon: <BadgeMedalIcon size={20} />,
+          icon: <CalendarIcon size={19} />,
         },
         {
           key: 'history',
           href: '/?view=student&tab=history',
           label: 'Minh chứng',
           active: isHistoryActive,
-          icon: <HistoryIcon size={20} />,
+          icon: <HistoryIcon size={19} />,
+        },
+        {
+          key: 'ranking',
+          href: '/ranking',
+          label: 'Xếp hạng',
+          active: isRankingActive,
+          icon: <BadgeMedalIcon size={19} />,
         },
         isOfficer
           ? {
@@ -97,14 +97,14 @@ export default function MobileBottomNav({
               href: adminHref,
               label: 'Quản trị',
               active: isAdminActive,
-              icon: <ShieldCheckIcon size={20} />,
+              icon: <ShieldCheckIcon size={19} />,
             }
           : {
               key: 'registered',
               href: '/?view=student&tab=registered',
-              label: 'Đã ĐK',
+              label: 'Đã đăng ký',
               active: isRegisteredActive,
-              icon: <CheckCircleIcon size={20} />,
+              icon: <CheckCircleIcon size={19} />,
             },
       ]
     : [

@@ -293,10 +293,10 @@ export default function EventFinalReportPanel({
               style={{
                 padding: '7px 12px',
                 borderRadius: 8,
-                background: '#2563eb',
+                background: 'var(--ptit-red, #c8102e)',
                 color: '#ffffff',
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textDecoration: 'none',
               }}
             >
@@ -348,10 +348,10 @@ export default function EventFinalReportPanel({
               style={{
                 padding: '7px 12px',
                 borderRadius: 8,
-                background: '#2563eb',
-                color: '#ffffff',
+                background: 'var(--btn-dark-bg, #18181b)',
+                color: 'var(--btn-dark-fg, #ffffff)',
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textDecoration: 'none',
               }}
             >
@@ -442,10 +442,10 @@ export default function EventFinalReportPanel({
               padding: '7px 12px',
               borderRadius: 8,
               border: 'none',
-              background: '#2563eb',
+              background: 'var(--ptit-red, #c8102e)',
               color: '#ffffff',
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: savingTemplate ? 'wait' : 'pointer',
             }}
           >
@@ -512,10 +512,10 @@ export default function EventFinalReportPanel({
                 padding: '8px 14px',
                 borderRadius: 8,
                 border: 'none',
-                background: '#0f766e',
+                background: 'var(--ptit-red, #c8102e)',
                 color: '#ffffff',
                 fontSize: 13,
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: submitting ? 'wait' : 'pointer',
               }}
             >
@@ -523,7 +523,7 @@ export default function EventFinalReportPanel({
                 ? 'Đang kiểm tra & lưu kho...'
                 : status === 'submitted'
                 ? 'Cập nhật link BCTK'
-                : 'Nộp Báo cáo tổng kết'}
+                : 'Nộp báo cáo tổng kết'}
             </button>
           </div>
           <input
@@ -637,10 +637,10 @@ export default function EventFinalReportPanel({
                 padding: '7px 13px',
                 borderRadius: 8,
                 border: 'none',
-                background: '#2563eb',
-                color: '#ffffff',
+                background: 'var(--btn-dark-bg, #18181b)',
+                color: 'var(--btn-dark-fg, #ffffff)',
                 fontSize: 12.5,
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: submittingMedia ? 'wait' : 'pointer',
               }}
             >

@@ -12,7 +12,13 @@ import {
   parseJsonSetting,
 } from '@/lib/utils/event-logic';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
-import { getEventMeta, getSessionCheckIns, saveSessionCheckIn, checkinAtomic, getRegistrationExtras } from '@/lib/constants/event-meta-store';
+import {
+  getEventMeta,
+  getSessionCheckIns,
+  saveSessionCheckIn,
+  checkinAtomic,
+  getStudentRegistrationExtra,
+} from '@/lib/constants/event-meta-store';
 import { resolveEventAttendancePolicy } from '@/lib/utils/official-attendance';
 import { getUserProfileExtraWithFallback } from '@/lib/constants/user-profile-store';
 import { runWithConcurrency, QueueTimeoutError } from '@/lib/utils/concurrency-queue';
@@ -221,23 +227,23 @@ async function handleSelfCheckinPost(req: Request) {
 
     const isInternalSession = matchedSession?.session_type === 'internal';
 
-    // Check blacklist, graduated cohorts, registrations, and extras in parallel (even when require_registration === false)
+    // Check blacklist, graduated cohorts, registrations, and single-student extra in parallel
     const [
       { data: penalty },
       graduatedRules,
       { data: registration },
-      regExtras,
+      studentRegExtra,
       { data: eventRoleRow },
     ] = await Promise.all([
       supabase.from('user_penalties').select('is_blacklisted, missed_count').eq('mssv', mssv).maybeSingle(),
       getGraduatedCohorts(supabase),
       supabase
         .from('event_registrations')
-        .select('id, role_type, attended')
+        .select('id, role_type, attended, review_status')
         .eq('event_id', eventId)
         .eq('mssv', mssv)
         .maybeSingle(),
-      isInternalSession ? getRegistrationExtras(supabase, eventId) : Promise.resolve(null),
+      isInternalSession ? getStudentRegistrationExtra(supabase, eventId, mssv) : Promise.resolve(null),
       isInternalSession
         ? supabase
             .from('event_roles')
@@ -267,7 +273,7 @@ async function handleSelfCheckinPost(req: Request) {
       }
     }
 
-    const extra = regExtras?.[mssv] || null;
+    const extra = studentRegExtra || (registration?.review_status ? { review_status: registration.review_status } : null);
     const isAcceptedVolunteer =
       typeof isApprovedVolunteer === 'function'
         ? isApprovedVolunteer(registration?.role_type, extra)
@@ -330,23 +336,11 @@ async function handleSelfCheckinPost(req: Request) {
 
     // ── Sức chứa chỉ áp dụng cho NGƯỜI THAM GIA vãng lai (không có đăng ký) ──
     // Người đã đăng ký đã được giữ chỗ lúc đăng ký; CTV/BTC không tính vào sức chứa khán giả.
+    // Kiểm tra sức chứa nguyên tử bên trong RPC `checkin_atomic` bằng pg_advisory_xact_lock.
     const maxParticipants = meta.max_participants || 0;
-    if (maxParticipants > 0 && effectiveRole === 'participant' && !registration) {
-      const { count: participantCheckins } = await supabase
-        .from('check_ins')
-        .select('*', { count: 'exact', head: true })
-        .eq('event_id', eventId)
-        .eq('participate_role', 'participant');
+    const walkinCapacityApplies = maxParticipants > 0 && effectiveRole === 'participant' && !registration;
 
-      if ((participantCheckins || 0) >= maxParticipants) {
-        return NextResponse.json({
-          success: false,
-          error: `🚫 Sự kiện đã ĐẦY (${participantCheckins}/${maxParticipants} người tham gia). Không thể điểm danh thêm.`,
-        }, { status: 400 });
-      }
-    }
-
-    // ── Try Atomic Check-in via RPC (duplicate + insert in 1 transaction) ──
+    // ── Try Atomic Check-in via RPC (capacity + duplicate + insert in 1 transaction) ──
     const atomicResult = await checkinAtomic(supabase, {
       event_id: eventId,
       session_id: targetSessionId,
@@ -354,11 +348,25 @@ async function handleSelfCheckinPost(req: Request) {
       mssv,
       role: effectiveRole,
       checked_by: 'Mã QR Động (Tự quét)',
-      max_participants: 0, // sức chứa đã kiểm tra ở trên theo đúng vai trò
+      max_participants: walkinCapacityApplies ? maxParticipants : 0,
     });
 
     if (atomicResult.error === 'RPC_NOT_AVAILABLE') {
-      // Fallback: RPC not deployed yet, use old method
+      // Fallback: RPC not deployed yet (or unit-test mock without supabase.rpc)
+      if (walkinCapacityApplies) {
+        const { count: participantCheckins } = await supabase
+          .from('check_ins')
+          .select('*', { count: 'exact', head: true })
+          .eq('event_id', eventId)
+          .eq('participate_role', 'participant');
+
+        if ((participantCheckins || 0) >= maxParticipants) {
+          return NextResponse.json({
+            success: false,
+            error: `🚫 Sự kiện đã ĐẦY (${participantCheckins}/${maxParticipants} người tham gia). Không thể điểm danh thêm.`,
+          }, { status: 400 });
+        }
+      }
 
       // Duplicate check + save
       const existingSessionCheckins = await getSessionCheckIns(supabase, eventId);

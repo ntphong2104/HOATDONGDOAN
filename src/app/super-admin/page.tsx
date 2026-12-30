@@ -17,6 +17,7 @@ import GraduatedCohortsManager from '@/components/GraduatedCohortsManager';
 import PushBroadcastManager from '@/components/PushBroadcastManager';
 import AdminOverviewDashboard from '@/components/AdminOverviewDashboard';
 import FinalReportsTab from '@/components/FinalReportsTab';
+import PaginationBar from '@/components/PaginationBar';
 import {
   UsersIcon,
   CalendarIcon,
@@ -127,7 +128,11 @@ function SuperAdminContent() {
   const [reconcilingAll, setReconcilingAll] = useState(false);
   const [eventStatusFilter, setEventStatusFilter] = useState<'all' | 'pending' | 'active' | 'closed'>('all');
   const [eventSearchQuery, setEventSearchQuery] = useState('');
+  const [eventsPage, setEventsPage] = useState(1);
+  const [eventsPageSize, setEventsPageSize] = useState(20);
   const [proposalStatusFilter, setProposalStatusFilter] = useState<'all' | 'pending' | 'active' | 'closed'>('all');
+  const [proposalsPage, setProposalsPage] = useState(1);
+  const [proposalsPageSize, setProposalsPageSize] = useState(20);
   const [toasts, setToasts] = useState<Array<{ id: string; type: 'success' | 'error' | 'info'; message: string }>>([]);
 
   // Blacklist & Penalty Pardon states
@@ -927,6 +932,26 @@ function SuperAdminContent() {
       return new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime();
     });
   }, [proposals, selectedUnitFilter, proposalStatusFilter, getProposalDisplayStatus]);
+
+  const visibleEvents = React.useMemo(() => {
+    return filteredEvents.filter((event) => {
+      if (eventStatusFilter === 'active') return getEffectiveEventStatus(event) === 'active';
+      if (eventStatusFilter === 'closed') return getEffectiveEventStatus(event) === 'closed';
+      return true;
+    });
+  }, [filteredEvents, eventStatusFilter]);
+
+  const safeEventsPage = Math.min(eventsPage, Math.max(1, Math.ceil(visibleEvents.length / eventsPageSize)));
+  const paginatedEvents = React.useMemo(
+    () => visibleEvents.slice((safeEventsPage - 1) * eventsPageSize, safeEventsPage * eventsPageSize),
+    [visibleEvents, safeEventsPage, eventsPageSize]
+  );
+
+  const safeProposalsPage = Math.min(proposalsPage, Math.max(1, Math.ceil(filteredProposals.length / proposalsPageSize)));
+  const paginatedProposals = React.useMemo(
+    () => filteredProposals.slice((safeProposalsPage - 1) * proposalsPageSize, safeProposalsPage * proposalsPageSize),
+    [filteredProposals, safeProposalsPage, proposalsPageSize]
+  );
 
   const proposalCounts = React.useMemo(() => {
     const base = selectedUnitFilter
@@ -2222,16 +2247,16 @@ function SuperAdminContent() {
                       alignItems: 'center',
                       gap: '0.45rem',
                       padding: '0.5rem 1rem',
-                      background: '#2563eb',
+                      background: 'var(--ptit-red, #c8102e)',
                       color: '#ffffff',
                       borderRadius: '8px',
                       fontSize: '0.85rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       textDecoration: 'none',
                     }}
                   >
                     <PlusIcon size={16} />
-                    <span>Trình Kế Hoạch Mới</span>
+                    <span>Trình kế hoạch mới</span>
                   </Link>
                 </div>
               </div>
@@ -2241,16 +2266,19 @@ function SuperAdminContent() {
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <button
                     type="button"
-                    onClick={() => setEventStatusFilter('all')}
+                    onClick={() => {
+                      setEventStatusFilter('all');
+                      setEventsPage(1);
+                    }}
                     style={{
                       padding: '0.45rem 0.95rem',
-                      borderRadius: '20px',
-                      border: '1.5px solid',
-                      borderColor: eventStatusFilter === 'all' ? '#2563eb' : 'var(--border-color)',
-                      background: eventStatusFilter === 'all' ? '#2563eb' : 'var(--bg-surface)',
-                      color: eventStatusFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
+                      borderRadius: '8px',
+                      border: '1px solid',
+                      borderColor: eventStatusFilter === 'all' ? 'var(--pill-active-border, #18181b)' : 'var(--border-color)',
+                      background: eventStatusFilter === 'all' ? 'var(--pill-active-bg, #18181b)' : 'var(--bg-surface)',
+                      color: eventStatusFilter === 'all' ? 'var(--pill-active-fg, #ffffff)' : 'var(--text-secondary)',
+                      fontSize: '0.84rem',
+                      fontWeight: 600,
                       cursor: 'pointer',
                       transition: 'all 0.15s ease',
                     }}
@@ -2259,7 +2287,10 @@ function SuperAdminContent() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEventStatusFilter('pending')}
+                    onClick={() => {
+                      setEventStatusFilter('pending');
+                      setEventsPage(1);
+                    }}
                     style={{
                       padding: '0.45rem 0.95rem',
                       borderRadius: '20px',
@@ -2277,7 +2308,10 @@ function SuperAdminContent() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEventStatusFilter('active')}
+                    onClick={() => {
+                      setEventStatusFilter('active');
+                      setEventsPage(1);
+                    }}
                     style={{
                       padding: '0.45rem 0.95rem',
                       borderRadius: '20px',
@@ -2295,7 +2329,10 @@ function SuperAdminContent() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEventStatusFilter('closed')}
+                    onClick={() => {
+                      setEventStatusFilter('closed');
+                      setEventsPage(1);
+                    }}
                     style={{
                       padding: '0.45rem 0.95rem',
                       borderRadius: '20px',
@@ -2324,7 +2361,10 @@ function SuperAdminContent() {
                   <input
                     type="text"
                     value={eventSearchQuery}
-                    onChange={(e) => setEventSearchQuery(e.target.value)}
+                    onChange={(e) => {
+                      setEventSearchQuery(e.target.value);
+                      setEventsPage(1);
+                    }}
                     placeholder="Tìm tên sự kiện, đơn vị (LCĐ/CLB), phòng, email, ngày..."
                     aria-label="Tìm kiếm sự kiện và kế hoạch"
                     className={styles.eventSearchInput}
@@ -2332,7 +2372,10 @@ function SuperAdminContent() {
                   {eventSearchQuery && (
                     <button
                       type="button"
-                      onClick={() => setEventSearchQuery('')}
+                      onClick={() => {
+                        setEventSearchQuery('');
+                        setEventsPage(1);
+                      }}
                       title="Xóa từ khóa tìm kiếm"
                       aria-label="Xóa từ khóa tìm kiếm"
                       className={styles.eventSearchClearBtn}
@@ -2364,8 +2407,8 @@ function SuperAdminContent() {
                       </tr>
                     ) : (
                       <>
-                        {/* 1. HỒ SƠ CHỜ DUYỆT (Khi chọn filter 'all' hoặc 'pending') */}
-                        {(eventStatusFilter === 'all' || eventStatusFilter === 'pending') &&
+                        {/* 1. HỒ SƠ CHỜ DUYỆT (Chỉ hiện ở trang 1 khi xem 'all', hoặc khi chọn filter 'pending') */}
+                        {((eventStatusFilter === 'all' && safeEventsPage === 1) || eventStatusFilter === 'pending') &&
                           pendingProposals.map((p) => (
                             <tr
                               key={`prop-${p.id}`}
@@ -2511,13 +2554,7 @@ function SuperAdminContent() {
 
                         {/* 2. SỰ KIỆN ĐÃ DUYỆT (Khi chọn filter 'all', 'active', hoặc 'closed') */}
                         {eventStatusFilter !== 'pending' &&
-                          filteredEvents
-                            .filter((event) => {
-                              if (eventStatusFilter === 'active') return getEffectiveEventStatus(event) === 'active';
-                              if (eventStatusFilter === 'closed') return getEffectiveEventStatus(event) === 'closed';
-                              return true;
-                            })
-                            .map((event) => {
+                          paginatedEvents.map((event) => {
                               const startDate = event.event_date ? String(event.event_date).split('T')[0] : '';
                               const effectiveEnd = getEffectiveEndDate(event);
                               const endDate = effectiveEnd?.date
@@ -2588,7 +2625,7 @@ function SuperAdminContent() {
                                       {displayStartTime} – {displayEndTime}
                                     </span>
                                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', color: displayLocation ? 'var(--text-body)' : 'var(--text-subtle)' }}>
-                                      <MapPinIcon size={13} color={displayLocation ? '#2563eb' : '#94a3b8'} />
+                                      <MapPinIcon size={13} color={displayLocation ? 'var(--text-primary)' : '#94a3b8'} />
                                       <span style={{ fontWeight: displayLocation ? 600 : 400, fontStyle: displayLocation ? 'normal' : 'italic' }}>
                                         {displayLocation || 'Chưa cập nhật địa điểm'}
                                       </span>
@@ -2792,7 +2829,10 @@ function SuperAdminContent() {
                                 {eventSearchQuery.trim() && (
                                   <button
                                     type="button"
-                                    onClick={() => setEventSearchQuery('')}
+                                    onClick={() => {
+                        setEventSearchQuery('');
+                        setEventsPage(1);
+                      }}
                                     style={{
                                       padding: '0.35rem 0.85rem',
                                       borderRadius: '8px',
@@ -2816,6 +2856,17 @@ function SuperAdminContent() {
                   </tbody>
                 </table>
               </div>
+              {eventStatusFilter !== 'pending' && (
+                <PaginationBar
+                  currentPage={safeEventsPage}
+                  totalItems={visibleEvents.length}
+                  pageSize={eventsPageSize}
+                  onPageChange={setEventsPage}
+                  onPageSizeChange={setEventsPageSize}
+                  pageSizeOptions={[20, 40, 80]}
+                  itemLabel="sự kiện"
+                />
+              )}
             </section>
           </div>
         )}
@@ -2880,16 +2931,16 @@ function SuperAdminContent() {
                       alignItems: 'center',
                       gap: '0.5rem',
                       padding: '0.5rem 1rem',
-                      background: '#2563eb',
+                      background: 'var(--ptit-red, #c8102e)',
                       color: '#ffffff',
                       borderRadius: '8px',
                       fontSize: '0.85rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       textDecoration: 'none',
                     }}
                   >
                     <PlusIcon size={16} />
-                    <span>Trình Kế Hoạch Mới</span>
+                    <span>Trình kế hoạch mới</span>
                   </Link>
                 </div>
               </div>
@@ -2898,16 +2949,19 @@ function SuperAdminContent() {
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.75rem', marginBottom: '1.25rem' }}>
                 <button
                   type="button"
-                  onClick={() => setProposalStatusFilter('all')}
+                  onClick={() => {
+                    setProposalStatusFilter('all');
+                    setProposalsPage(1);
+                  }}
                   style={{
                     padding: '0.4rem 0.85rem',
-                    borderRadius: '20px',
-                    border: '1.5px solid',
-                    borderColor: proposalStatusFilter === 'all' ? '#2563eb' : 'var(--border-color)',
-                    background: proposalStatusFilter === 'all' ? '#2563eb' : 'var(--bg-surface)',
-                    color: proposalStatusFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                    borderRadius: '8px',
+                    border: '1px solid',
+                    borderColor: proposalStatusFilter === 'all' ? 'var(--pill-active-border, #18181b)' : 'var(--border-color)',
+                    background: proposalStatusFilter === 'all' ? 'var(--pill-active-bg, #18181b)' : 'var(--bg-surface)',
+                    color: proposalStatusFilter === 'all' ? 'var(--pill-active-fg, #ffffff)' : 'var(--text-secondary)',
                     fontSize: '0.825rem',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                   }}
@@ -2916,7 +2970,10 @@ function SuperAdminContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setProposalStatusFilter('pending')}
+                  onClick={() => {
+                    setProposalStatusFilter('pending');
+                    setProposalsPage(1);
+                  }}
                   style={{
                     padding: '0.4rem 0.85rem',
                     borderRadius: '20px',
@@ -2934,7 +2991,10 @@ function SuperAdminContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setProposalStatusFilter('active')}
+                  onClick={() => {
+                    setProposalStatusFilter('active');
+                    setProposalsPage(1);
+                  }}
                   style={{
                     padding: '0.4rem 0.85rem',
                     borderRadius: '20px',
@@ -2952,7 +3012,10 @@ function SuperAdminContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setProposalStatusFilter('closed')}
+                  onClick={() => {
+                    setProposalStatusFilter('closed');
+                    setProposalsPage(1);
+                  }}
                   style={{
                     padding: '0.4rem 0.85rem',
                     borderRadius: '20px',
@@ -2994,7 +3057,7 @@ function SuperAdminContent() {
                     ) : filteredProposals.length === 0 ? (
                       <tr><td colSpan={5} className={styles.emptyState}>Không có kế hoạch nào phù hợp bộ lọc</td></tr>
                     ) : (
-                      filteredProposals.map((p) => (
+                      paginatedProposals.map((p) => (
                         <tr key={p.id}>
                           <td>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
@@ -3148,6 +3211,15 @@ function SuperAdminContent() {
                   </tbody>
                 </table>
               </div>
+              <PaginationBar
+                currentPage={safeProposalsPage}
+                totalItems={filteredProposals.length}
+                pageSize={proposalsPageSize}
+                onPageChange={setProposalsPage}
+                onPageSizeChange={setProposalsPageSize}
+                pageSizeOptions={[20, 40, 80]}
+                itemLabel="kế hoạch"
+              />
             </section>
           </div>
         )}
@@ -3351,7 +3423,7 @@ function SuperAdminContent() {
                           width: '100%',
                           height: '40px',
                           padding: '0 0.75rem',
-                          border: '1.5px solid #3b82f6',
+                          border: '1px solid var(--border-strong)',
                           borderRadius: '8px',
                           fontSize: '0.875rem',
                           fontWeight: 700,
@@ -3376,7 +3448,7 @@ function SuperAdminContent() {
                           width: '100%',
                           height: '40px',
                           padding: '0 0.75rem',
-                          border: '1.5px solid #3b82f6',
+                          border: '1px solid var(--border-strong)',
                           borderRadius: '8px',
                           fontSize: '0.875rem',
                           fontWeight: 600,
@@ -3398,7 +3470,7 @@ function SuperAdminContent() {
                           width: '100%',
                           height: '40px',
                           padding: '0 0.75rem',
-                          border: '1.5px solid #3b82f6',
+                          border: '1px solid var(--border-strong)',
                           borderRadius: '8px',
                           fontSize: '0.825rem',
                           fontWeight: 600,
@@ -3428,7 +3500,7 @@ function SuperAdminContent() {
                           width: '100%',
                           height: '40px',
                           padding: '0 0.75rem',
-                          border: '1.5px solid #3b82f6',
+                          border: '1px solid var(--border-strong)',
                           borderRadius: '8px',
                           fontSize: '0.875rem',
                           fontWeight: 600,
@@ -3475,22 +3547,21 @@ function SuperAdminContent() {
                       width: '100%',
                       height: '40px',
                       padding: '0 1rem',
-                      background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                      background: 'var(--ptit-red, #c8102e)',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '8px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: '0.875rem',
                       cursor: grantingOfficer ? 'not-allowed' : 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '0.4rem',
-                      boxShadow: '0 2px 6px rgba(220, 38, 38, 0.25)',
                     }}
                   >
                     <PlusIcon size={15} />
-                    <span>{grantingOfficer ? 'Đang cấp...' : 'Gán Quyền Cán Bộ'}</span>
+                    <span>{grantingOfficer ? 'Đang cấp...' : 'Gán quyền cán bộ'}</span>
                   </button>
                 </div>
               </form>
@@ -3550,12 +3621,12 @@ function SuperAdminContent() {
                       onClick={() => setOfficerFilter(f.key)}
                       style={{
                         padding: '0.35rem 0.75rem',
-                        borderRadius: '20px',
-                        border: officerFilter === f.key ? '1.5px solid #dc2626' : '1px solid var(--border-color)',
-                        background: officerFilter === f.key ? '#dc2626' : 'var(--bg-surface)',
-                        color: officerFilter === f.key ? '#ffffff' : 'var(--text-muted)',
+                        borderRadius: '8px',
+                        border: officerFilter === f.key ? '1px solid var(--pill-active-border, #18181b)' : '1px solid var(--border-color)',
+                        background: officerFilter === f.key ? 'var(--pill-active-bg, #18181b)' : 'var(--bg-surface)',
+                        color: officerFilter === f.key ? 'var(--pill-active-fg, #ffffff)' : 'var(--text-muted)',
                         fontSize: '0.78rem',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
                         transition: 'all 0.15s ease',
@@ -4031,21 +4102,20 @@ function SuperAdminContent() {
                     onClick={() => setShowAddUnitModal(!showAddUnitModal)}
                     style={{
                       padding: '0.45rem 0.9rem',
-                      background: 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)',
+                      background: 'var(--ptit-red, #c8102e)',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '8px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: '0.825rem',
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.35rem',
-                      boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
                     }}
                   >
                     <PlusIcon size={14} />
-                    <span>{showAddUnitModal ? 'Đóng Form' : 'Thêm Đơn Vị / LCĐ Mới'}</span>
+                    <span>{showAddUnitModal ? 'Đóng form' : 'Thêm đơn vị / LCĐ mới'}</span>
                   </button>
                   <ExcelExportButton
                     data={unitsList.map((u, idx) => ({
@@ -4069,8 +4139,8 @@ function SuperAdminContent() {
                 <div
                   style={{
                     background: 'var(--bg-subtle)',
-                    border: '1.5px solid #3b82f6',
-                    borderRadius: '14px',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: '12px',
                     padding: '1.25rem',
                     marginBottom: '1.5rem',
                     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
@@ -4191,11 +4261,11 @@ function SuperAdminContent() {
                           flex: 1,
                           height: '40px',
                           padding: '0 1rem',
-                          background: 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)',
+                          background: 'var(--ptit-red, #c8102e)',
                           color: '#ffffff',
                           border: 'none',
                           borderRadius: '8px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           fontSize: '0.875rem',
                           cursor: creatingUnit ? 'not-allowed' : 'pointer',
                           display: 'inline-flex',
@@ -4205,7 +4275,7 @@ function SuperAdminContent() {
                         }}
                       >
                         <PlusIcon size={14} />
-                        <span>{creatingUnit ? 'Đang thêm...' : 'Lưu Đơn Vị'}</span>
+                        <span>{creatingUnit ? 'Đang thêm...' : 'Lưu đơn vị'}</span>
                       </button>
                     </div>
                   </form>
@@ -4219,19 +4289,17 @@ function SuperAdminContent() {
                   style={{
                     textAlign: 'left',
                     background: unitFilterTab === 'lcd' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
-                    border: unitFilterTab === 'lcd' ? '2px solid #2563eb' : '1.5px solid var(--tint-blue-border)',
-                    borderRadius: '14px',
+                    border: unitFilterTab === 'lcd' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
+                    borderRadius: '12px',
                     padding: '1rem',
                     cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    boxShadow: unitFilterTab === 'lcd' ? '0 4px 14px rgba(37, 99, 235, 0.2)' : 'none',
-                    transform: unitFilterTab === 'lcd' ? 'translateY(-2px)' : 'none',
+                    transition: 'border-color 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-brand-strong)' }}>LIÊN CHI ĐOÀN KHOA</div>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>LIÊN CHI ĐOÀN KHOA</div>
                     {unitFilterTab === 'lcd' && (
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#2563eb', color: '#fff', padding: '0.15rem 0.45rem', borderRadius: '12px' }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 600, background: 'var(--pill-active-bg, #18181b)', color: 'var(--pill-active-fg, #fff)', padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
                         Đang lọc
                       </span>
                     )}
@@ -4247,25 +4315,23 @@ function SuperAdminContent() {
                   onClick={() => setUnitFilterTab(unitFilterTab === 'clb' ? 'all' : 'clb')}
                   style={{
                     textAlign: 'left',
-                    background: unitFilterTab === 'clb' ? 'var(--tint-green-bg)' : 'var(--bg-surface)',
-                    border: unitFilterTab === 'clb' ? '2px solid #16a34a' : '1.5px solid var(--tint-green-border)',
-                    borderRadius: '14px',
+                    background: unitFilterTab === 'clb' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
+                    border: unitFilterTab === 'clb' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
+                    borderRadius: '12px',
                     padding: '1rem',
                     cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    boxShadow: unitFilterTab === 'clb' ? '0 4px 14px rgba(22, 163, 74, 0.2)' : 'none',
-                    transform: unitFilterTab === 'clb' ? 'translateY(-2px)' : 'none',
+                    transition: 'border-color 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--status-green-text)' }}>CLB / ĐỘI / NHÓM</div>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>CLB / ĐỘI / NHÓM</div>
                     {unitFilterTab === 'clb' && (
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#16a34a', color: '#fff', padding: '0.15rem 0.45rem', borderRadius: '12px' }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 600, background: 'var(--pill-active-bg, #18181b)', color: 'var(--pill-active-fg, #fff)', padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
                         Đang lọc
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#14532d', marginTop: '0.25rem' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {unitsList.filter(u => !u.type.includes('LCĐ') && !u.code.startsWith('LCD_')).length} Đơn vị
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>Bấm để lọc CLB / Đội / Nhóm</div>
@@ -4276,25 +4342,23 @@ function SuperAdminContent() {
                   onClick={() => setUnitFilterTab('all')}
                   style={{
                     textAlign: 'left',
-                    background: unitFilterTab === 'all' ? 'var(--tint-purple-bg)' : 'var(--bg-surface)',
-                    border: unitFilterTab === 'all' ? '2px solid #9333ea' : '1.5px solid var(--tint-purple-border)',
-                    borderRadius: '14px',
+                    background: unitFilterTab === 'all' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
+                    border: unitFilterTab === 'all' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
+                    borderRadius: '12px',
                     padding: '1rem',
                     cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    boxShadow: unitFilterTab === 'all' ? '0 4px 14px rgba(147, 51, 234, 0.2)' : 'none',
-                    transform: unitFilterTab === 'all' ? 'translateY(-2px)' : 'none',
+                    transition: 'border-color 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--status-purple-text)' }}>TỔNG SỐ ĐƠN VỊ</div>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>TỔNG SỐ ĐƠN VỊ</div>
                     {unitFilterTab === 'all' && (
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#9333ea', color: '#fff', padding: '0.15rem 0.45rem', borderRadius: '12px' }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 600, background: 'var(--pill-active-bg, #18181b)', color: 'var(--pill-active-fg, #fff)', padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
                         Tất cả
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--status-purple-text)', marginTop: '0.25rem' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {unitsList.length} Đơn vị
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>Bấm để xem toàn bộ 24 đơn vị</div>
@@ -4535,11 +4599,11 @@ function SuperAdminContent() {
                         style={{
                           padding: '0.35rem 0.75rem',
                           borderRadius: '6px',
-                          border: '1.5px solid #2563eb',
-                          background: showQuickPaste ? '#2563eb' : 'var(--tint-blue-bg)',
-                          color: showQuickPaste ? '#ffffff' : 'var(--text-brand)',
+                          border: '1px solid var(--border-strong)',
+                          background: showQuickPaste ? 'var(--pill-active-bg, #18181b)' : 'var(--bg-surface)',
+                          color: showQuickPaste ? 'var(--pill-active-fg, #ffffff)' : 'var(--text-primary)',
                           fontSize: '0.8rem',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -4566,7 +4630,7 @@ function SuperAdminContent() {
                         }}
                       >
                         <PlusIcon size={13} />
-                        <span>+ 1 Dòng</span>
+                        <span>1 dòng</span>
                       </button>
                       <button
                         type="button"
@@ -4582,7 +4646,7 @@ function SuperAdminContent() {
                           cursor: 'pointer',
                         }}
                       >
-                        + 5 Dòng
+                        + 5 dòng
                       </button>
                       <button
                         type="button"
@@ -4607,10 +4671,10 @@ function SuperAdminContent() {
                           padding: '0.35rem 0.95rem',
                           borderRadius: '6px',
                           border: 'none',
-                          background: '#2563eb',
+                          background: 'var(--ptit-red, #c8102e)',
                           color: '#ffffff',
                           fontSize: '0.82rem',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -4698,10 +4762,10 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                               padding: '0.35rem 1rem',
                               borderRadius: '6px',
                               border: 'none',
-                              background: '#2563eb',
-                              color: '#ffffff',
+                              background: 'var(--btn-dark-bg, #18181b)',
+                              color: 'var(--btn-dark-fg, #ffffff)',
                               fontSize: '0.82rem',
-                              fontWeight: 700,
+                              fontWeight: 600,
                               cursor: 'pointer',
                             }}
                           >
@@ -4866,11 +4930,11 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                       style={{
                         padding: '0.45rem 0.85rem',
                         borderRadius: '8px',
-                        border: '1px dashed #3b82f6',
-                        background: 'var(--tint-blue-bg)',
-                        color: 'var(--text-brand)',
+                        border: '1px dashed var(--border-strong)',
+                        background: 'var(--bg-subtle)',
+                        color: 'var(--text-primary)',
                         fontSize: '0.82rem',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -5153,7 +5217,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                         }}
                         title="Xem thông tin chi tiết & thao tác sinh viên"
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                           <circle cx="12" cy="12" r="10" />
                           <path d="M12 16v-4" />
                           <path d="M12 8h.01" />
@@ -5265,25 +5329,24 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     type="submit"
                     disabled={granting}
                     style={{
-                      height: '44px',
-                      padding: '0 1.5rem',
-                      background: 'linear-gradient(135deg, #1e40af 0%, #2563eb 100%)',
+                      height: '42px',
+                      padding: '0 1.35rem',
+                      background: 'var(--ptit-red, #c8102e)',
                       color: '#ffffff',
                       border: 'none',
-                      borderRadius: '10px',
-                      fontWeight: 800,
-                      fontSize: '0.88rem',
+                      borderRadius: '8px',
+                      fontWeight: 600,
+                      fontSize: '0.86rem',
                       cursor: granting ? 'not-allowed' : 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.45rem',
-                      boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
-                      transition: 'all 0.15s ease',
+                      transition: 'background 0.15s ease',
                       whiteSpace: 'nowrap',
                     }}
                   >
                     <ShieldCheckIcon size={14} color="#ffffff" />
-                    <span>{granting ? 'Đang Cấp Quyền...' : 'Cấp Quyền 30 Ngày'}</span>
+                    <span>{granting ? 'Đang cấp quyền...' : 'Cấp quyền 30 ngày'}</span>
                   </button>
                 </div>
               </form>
@@ -5486,7 +5549,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                   type="submit"
                   disabled={banning}
                   className={styles.submitBtn}
-                  style={{ background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' }}
+                  style={{ background: '#dc2626' }}
                 >
                   <ShieldCheckIcon size={16} />
                   <span>{banning ? 'Đang khóa...' : 'Khóa Blacklist'}</span>
@@ -5564,9 +5627,9 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     fontSize: '0.85rem',
                     fontWeight: 700,
                     border: '1px solid',
-                    borderColor: blacklistFilter === 'all' ? '#2563eb' : 'var(--border-color)',
-                    background: blacklistFilter === 'all' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
-                    color: blacklistFilter === 'all' ? 'var(--text-brand)' : 'var(--text-muted)',
+                    borderColor: blacklistFilter === 'all' ? 'var(--pill-active-border, #18181b)' : 'var(--border-color)',
+                    background: blacklistFilter === 'all' ? 'var(--pill-active-bg, #18181b)' : 'var(--bg-surface)',
+                    color: blacklistFilter === 'all' ? 'var(--pill-active-fg, #ffffff)' : 'var(--text-muted)',
                     cursor: 'pointer',
                   }}
                 >
@@ -5668,9 +5731,9 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     onClick={() => setPardonEventModalOpen(true)}
                     className={styles.submitBtn}
                     style={{
-                      background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                      padding: '0.65rem 1.25rem',
-                      fontSize: '0.85rem',
+                      background: '#b45309',
+                      padding: '0.55rem 1.1rem',
+                      fontSize: '0.84rem',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.45rem',
@@ -5678,7 +5741,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     title="Gỡ vi phạm hàng loạt cho tất cả SV bị đánh vắng ở 1 sự kiện cụ thể"
                   >
                     <ShieldCheckIcon size={16} />
-                    <span>Gỡ VP Theo Sự Kiện</span>
+                    <span>Gỡ VP theo sự kiện</span>
                   </button>
                   <button
                     type="button"
@@ -5686,9 +5749,10 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     disabled={reconcilingAll}
                     className={styles.submitBtn}
                     style={{
-                      background: 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)',
-                      padding: '0.65rem 1.25rem',
-                      fontSize: '0.85rem',
+                      background: 'var(--btn-dark-bg, #18181b)',
+                      color: 'var(--btn-dark-fg, #ffffff)',
+                      padding: '0.55rem 1.1rem',
+                      fontSize: '0.84rem',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.45rem',
@@ -6144,22 +6208,23 @@ Phạm Cao Huyền Trinh N24DCQT083`}
               {/* Modal Header */}
               <div
                 style={{
-                  padding: '1.25rem 1.5rem',
-                  background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
-                  color: '#ffffff',
+                  padding: '1.15rem 1.5rem',
+                  background: 'var(--bg-subtle)',
+                  borderBottom: '1px solid var(--border-color)',
+                  color: 'var(--text-primary)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#93c5fd' }}>
-                    Hồ Sơ Minh Chứng Hoạt Động Đoàn
+                  <div style={{ fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+                    Hồ sơ minh chứng hoạt động Đoàn
                   </div>
-                  <h3 style={{ margin: '0.2rem 0 0', fontSize: '1.25rem', fontWeight: 800 }}>
+                  <h3 style={{ margin: '0.2rem 0 0', fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                     {studentHistoryData?.user?.full_name || selectedStudentMssv}
                   </h3>
-                  <div style={{ fontSize: '0.85rem', color: '#e0e7ff', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
                     MSSV: <strong>{selectedStudentMssv}</strong> • Lớp: <strong>{studentHistoryData?.user?.class_id || 'Chưa rõ'}</strong> • SĐT: <strong>{studentHistoryData?.user?.phone || 'Chưa có'}</strong> • Email: <strong>{studentHistoryData?.user?.email || 'N/A'}</strong>
                   </div>
                 </div>
@@ -6167,10 +6232,10 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                   type="button"
                   onClick={() => setSelectedStudentMssv(null)}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    border: 'none',
-                    color: '#ffffff',
-                    borderRadius: '50%',
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-color)',
+                    color: 'var(--text-secondary)',
+                    borderRadius: '8px',
                     width: '32px',
                     height: '32px',
                     fontSize: '1.2rem',
@@ -6180,7 +6245,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     justifyContent: 'center',
                   }}
                 >
-                  <CloseIcon size={18} color="#ffffff" />
+                  <CloseIcon size={18} color="currentColor" />
                 </button>
               </div>
 
@@ -6188,7 +6253,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
               <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>
                 {historyLoading ? (
                   <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                    <div style={{ width: '28px', height: '28px', border: '3px solid #2563eb', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }}></div>
+                    <div style={{ width: '28px', height: '28px', border: '2.5px solid var(--text-primary)', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }}></div>
                     Đang tải dữ liệu hoạt động của sinh viên {selectedStudentMssv}...
                   </div>
                 ) : studentHistoryData ? (
@@ -6550,7 +6615,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                   <button
                     type="submit"
                     disabled={editEventSaving}
-                    style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: '#1d4ed8', color: '#ffffff', fontSize: '0.84rem', fontWeight: 700, cursor: editEventSaving ? 'not-allowed' : 'pointer' }}
+                    style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: 'var(--ptit-red, #c8102e)', color: '#ffffff', fontSize: '0.84rem', fontWeight: 600, cursor: editEventSaving ? 'not-allowed' : 'pointer' }}
                   >
                     {editEventSaving ? 'Đang lưu...' : 'Lưu cập nhật'}
                   </button>
@@ -6591,19 +6656,20 @@ Phạm Cao Huyền Trinh N24DCQT083`}
               {/* Header */}
               <div
                 style={{
-                  padding: '1.25rem 1.5rem',
-                  background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
-                  color: '#ffffff',
+                  padding: '1.15rem 1.5rem',
+                  background: 'var(--bg-subtle)',
+                  borderBottom: '1px solid var(--border-color)',
+                  color: 'var(--text-primary)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#93c5fd' }}>
-                    Phân Quyền Ban Tổ Chức Sự Kiện
+                  <div style={{ fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+                    Phân quyền Ban tổ chức sự kiện
                   </div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 700, marginTop: '0.2rem', color: 'var(--text-primary)' }}>
                     {assignModalEvent.event_name}
                   </div>
                 </div>
@@ -6611,12 +6677,12 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                   type="button"
                   onClick={() => setAssignModalEvent(null)}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.15)',
-                    border: 'none',
-                    color: '#ffffff',
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-color)',
+                    color: 'var(--text-secondary)',
                     width: '32px',
                     height: '32px',
-                    borderRadius: '50%',
+                    borderRadius: '8px',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -6763,7 +6829,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                         gap: '0.25rem',
                         padding: '0.85rem',
                         borderRadius: '12px',
-                        border: selectedRoleType === 'event_admin' ? '2px solid #2563eb' : '1.5px solid var(--border-color)',
+                        border: selectedRoleType === 'event_admin' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
                         background: selectedRoleType === 'event_admin' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
@@ -6793,7 +6859,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                         gap: '0.25rem',
                         padding: '0.85rem',
                         borderRadius: '12px',
-                        border: selectedRoleType === 'checker' ? '2px solid #2563eb' : '1.5px solid var(--border-color)',
+                        border: selectedRoleType === 'checker' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
                         background: selectedRoleType === 'checker' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
@@ -6840,18 +6906,17 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     type="submit"
                     disabled={submittingRole}
                     style={{
-                      padding: '0.6rem 1.5rem',
-                      borderRadius: '10px',
+                      padding: '0.55rem 1.35rem',
+                      borderRadius: '8px',
                       border: 'none',
-                      background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                      background: 'var(--ptit-red, #c8102e)',
                       color: '#ffffff',
-                      fontWeight: 700,
-                      fontSize: '0.875rem',
+                      fontWeight: 600,
+                      fontSize: '0.86rem',
                       cursor: 'pointer',
-                      boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)',
                     }}
                   >
-                    {submittingRole ? 'Đang gán...' : 'Xác Nhận Gán Quyền'}
+                    {submittingRole ? 'Đang gán...' : 'Xác nhận gán quyền'}
                   </button>
                 </div>
               </form>
@@ -6892,8 +6957,8 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                 borderBottom: '1px solid var(--border-color)',
                 background: 'var(--tint-amber-bg)',
               }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--status-amber-text)' }}>
-                  🛡️ Gỡ Vi Phạm Theo Sự Kiện
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--status-amber-text)' }}>
+                  Gỡ vi phạm theo sự kiện
                 </h3>
                 <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: 'var(--status-amber-text)' }}>
                   Tất cả SV bị đánh vắng ở sự kiện được chọn sẽ được giảm 1 lần vắng và cập nhật trạng thái
@@ -6976,7 +7041,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     style={{
                       padding: '0.55rem 1.25rem',
                       fontSize: '0.85rem',
-                      background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                      background: '#b45309',
                       opacity: pardonEventSubmitting ? 0.7 : 1,
                       cursor: pardonEventSubmitting ? 'not-allowed' : 'pointer',
                     }}
@@ -7031,12 +7096,10 @@ Phạm Cao Huyền Trinh N24DCQT083`}
               {/* Modal Header */}
               <div
                 style={{
-                  padding: '1.25rem 1.5rem',
-                  background:
-                    pardonTarget.action === 'single_event'
-                      ? 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)'
-                      : 'linear-gradient(135deg, #15803d 0%, #16a34a 100%)',
-                  color: '#ffffff',
+                  padding: '1.15rem 1.5rem',
+                  background: 'var(--bg-subtle)',
+                  borderBottom: '1px solid var(--border-color)',
+                  color: 'var(--text-primary)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -7044,17 +7107,17 @@ Phạm Cao Huyền Trinh N24DCQT083`}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                   {pardonTarget.action === 'single_event' ? (
-                    <RotateCcwIcon size={22} color="#ffffff" />
+                    <RotateCcwIcon size={20} color="var(--text-primary)" />
                   ) : (
-                    <UnlockIcon size={22} color="#ffffff" />
+                    <UnlockIcon size={20} color="var(--status-green-text)" />
                   )}
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>
+                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                       {pardonTarget.action === 'single_event'
-                        ? 'Xóa Đánh Dấu Vắng Mặt Sự Kiện'
-                        : 'Mở Khóa Toàn Bộ & Xóa Blacklist'}
+                        ? 'Xóa đánh dấu vắng mặt sự kiện'
+                        : 'Mở khóa toàn bộ & xóa Blacklist'}
                     </h3>
-                    <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'rgba(255,255,255,0.85)' }}>
+                    <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                       Cập nhật căn cứ nghiệp vụ và lưu vết thanh tra xử lý kỷ luật
                     </p>
                   </div>
@@ -7068,10 +7131,10 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     }
                   }}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    border: 'none',
-                    color: '#ffffff',
-                    borderRadius: '50%',
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-color)',
+                    color: 'var(--text-secondary)',
+                    borderRadius: '8px',
                     width: '32px',
                     height: '32px',
                     display: 'flex',
@@ -7211,10 +7274,10 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                         onClick={() => setPardonReason(reason)}
                         style={{
                           padding: '0.35rem 0.65rem',
-                          background: pardonReason === reason ? '#2563eb' : 'var(--bg-muted)',
-                          color: pardonReason === reason ? '#ffffff' : 'var(--text-body)',
+                          background: pardonReason === reason ? 'var(--pill-active-bg, #18181b)' : 'var(--bg-muted)',
+                          color: pardonReason === reason ? 'var(--pill-active-fg, #ffffff)' : 'var(--text-body)',
                           border: '1px solid',
-                          borderColor: pardonReason === reason ? '#2563eb' : 'var(--border-color)',
+                          borderColor: pardonReason === reason ? 'var(--pill-active-border, #18181b)' : 'var(--border-color)',
                           borderRadius: '8px',
                           fontSize: '0.78rem',
                           fontWeight: 600,
@@ -7299,21 +7362,20 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                     type="submit"
                     disabled={pardonSubmitting}
                     style={{
-                      padding: '0.6rem 1.5rem',
+                      padding: '0.55rem 1.35rem',
                       background:
                         pardonTarget.action === 'single_event'
-                          ? 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)'
-                          : 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+                          ? 'var(--ptit-red, #c8102e)'
+                          : '#15803d',
                       color: '#ffffff',
                       border: 'none',
-                      borderRadius: '10px',
-                      fontWeight: 700,
+                      borderRadius: '8px',
+                      fontWeight: 600,
                       fontSize: '0.85rem',
                       cursor: pardonSubmitting ? 'not-allowed' : 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.45rem',
-                      boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
                     }}
                   >
                     {pardonSubmitting ? (
@@ -7372,9 +7434,10 @@ Phạm Cao Huyền Trinh N24DCQT083`}
             {/* Header */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%)',
-                padding: '1.25rem 1.5rem',
-                color: '#ffffff',
+                background: 'var(--bg-subtle)',
+                borderBottom: '1px solid var(--border-color)',
+                padding: '1.15rem 1.5rem',
+                color: 'var(--text-primary)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 justifyContent: 'space-between',
@@ -7384,16 +7447,16 @@ Phạm Cao Huyền Trinh N24DCQT083`}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', minWidth: 0 }}>
                 <div
                   style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: '12px',
-                    background: 'rgba(255,255,255,0.18)',
-                    border: '1px solid rgba(255,255,255,0.28)',
+                    width: 44,
+                    height: 44,
+                    borderRadius: '10px',
+                    background: 'var(--pill-active-bg, #18181b)',
+                    color: 'var(--pill-active-fg, #ffffff)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: '1.15rem',
-                    fontWeight: 800,
+                    fontSize: '1.05rem',
+                    fontWeight: 700,
                     flexShrink: 0,
                   }}
                 >
@@ -7403,15 +7466,15 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                   <div
                     style={{
                       fontSize: '0.7rem',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       textTransform: 'uppercase',
                       letterSpacing: '0.06em',
-                      color: '#bfdbfe',
+                      color: 'var(--text-muted)',
                     }}
                   >
-                    Hồ Sơ Chi Tiết Đoàn Viên
+                    Hồ sơ chi tiết đoàn viên
                   </div>
-                  <h3 style={{ margin: '0.15rem 0 0.35rem', fontSize: '1.15rem', fontWeight: 800, wordBreak: 'break-word' }}>
+                  <h3 style={{ margin: '0.15rem 0 0.35rem', fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
                     {detailStudent.full_name}
                   </h3>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
@@ -7419,10 +7482,12 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                       style={{
                         fontFamily: 'monospace',
                         fontSize: '0.76rem',
-                        fontWeight: 800,
+                        fontWeight: 700,
                         padding: '2px 8px',
                         borderRadius: '6px',
-                        background: 'rgba(255,255,255,0.2)',
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-primary)',
                       }}
                     >
                       {detailStudent.mssv}
@@ -7431,10 +7496,12 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                       <span
                         style={{
                           fontSize: '0.74rem',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           padding: '2px 8px',
                           borderRadius: '6px',
-                          background: 'rgba(255,255,255,0.15)',
+                          background: 'var(--bg-surface)',
+                          border: '1px solid var(--border-color)',
+                          color: 'var(--text-secondary)',
                         }}
                       >
                         Khóa {detailStudentExtra.user.cohort}
@@ -7444,11 +7511,12 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                       <span
                         style={{
                           fontSize: '0.74rem',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           padding: '2px 8px',
                           borderRadius: '6px',
                           background: 'var(--bg-surface)',
-                          color: 'var(--text-brand-strong)',
+                          border: '1px solid var(--border-color)',
+                          color: 'var(--text-primary)',
                         }}
                       >
                         {detailStudentExtra.user.lcd_short_name}
@@ -7461,10 +7529,10 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                 type="button"
                 onClick={() => setDetailStudent(null)}
                 style={{
-                  background: 'rgba(255,255,255,0.18)',
-                  border: 'none',
-                  color: '#ffffff',
-                  borderRadius: '50%',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-color)',
+                  color: 'var(--text-secondary)',
+                  borderRadius: '8px',
                   width: 32,
                   height: 32,
                   cursor: 'pointer',
@@ -7475,7 +7543,7 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                 }}
                 aria-label="Đóng"
               >
-                <CloseIcon size={17} color="#ffffff" />
+                <CloseIcon size={17} color="currentColor" />
               </button>
             </div>
 
@@ -7963,8 +8031,8 @@ Phạm Cao Huyền Trinh N24DCQT083`}
                 onClick={handleSaveEditStudent}
                 disabled={editStudentSaving}
                 style={{
-                  padding: '0.5rem 1.25rem', background: '#2563eb', color: 'white',
-                  border: 'none', borderRadius: '10px', fontWeight: 700, fontSize: '0.85rem',
+                  padding: '0.5rem 1.25rem', background: 'var(--ptit-red, #c8102e)', color: 'white',
+                  border: 'none', borderRadius: '8px', fontWeight: 600, fontSize: '0.85rem',
                   cursor: 'pointer', opacity: editStudentSaving ? 0.7 : 1,
                 }}
               >

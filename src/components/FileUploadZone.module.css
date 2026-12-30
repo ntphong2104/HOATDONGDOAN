@@ -13,7 +13,7 @@
 }
 
 .dropZone:hover, .dragOver {
-  border-color: #2563eb;
+  border-color: var(--text-primary);
   background-color: var(--tint-blue-bg);
 }
 
@@ -85,21 +85,19 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.6rem 1.25rem;
-  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  padding: 0.55rem 1.15rem;
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
   border: none;
-  border-radius: 10px;
-  font-weight: 700;
-  font-size: 0.875rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.85rem;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
-  transition: all 0.18s ease;
+  transition: background 0.15s ease;
 }
 
 .uploadBtn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+  background: var(--ptit-red-hover, #a60d26);
 }
 
 .uploadBtn:disabled {

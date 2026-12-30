@@ -523,13 +523,13 @@ export default function EventReportComposerPage() {
                 type="submit"
                 disabled={submitting}
                 style={{
-                  padding: '11px 18px',
-                  borderRadius: 10,
+                  padding: '10px 18px',
+                  borderRadius: 8,
                   border: 'none',
-                  background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                  background: 'var(--ptit-red, #c8102e)',
                   color: '#ffffff',
                   fontSize: 14,
-                  fontWeight: 800,
+                  fontWeight: 600,
                   cursor: submitting ? 'wait' : 'pointer',
                 }}
               >

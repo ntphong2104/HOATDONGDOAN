@@ -16,21 +16,22 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border-radius: 9px;
-  background: var(--header-ctrl-bg, rgba(255, 255, 255, 0.12));
-  border: 1px solid var(--header-ctrl-border, rgba(255, 255, 255, 0.18));
-  color: #ffffff;
+  border-radius: 8px;
+  background: var(--header-ctrl-bg);
+  border: 1px solid var(--header-ctrl-border);
+  color: var(--header-ctrl-fg, var(--header-fg, #3f3f46));
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
 }
 
 .toggleBtn:hover {
-  background: var(--header-ctrl-hover, rgba(255, 255, 255, 0.22));
+  background: var(--header-ctrl-hover);
   border-color: var(--border-strong);
+  color: var(--header-fg, #18181b);
 }
 
 .toggleBtn:active {

@@ -59,9 +59,9 @@ function matchesCategoryFilter(item: WeeklyScheduleItem, filter: CategoryFilter)
 }
 
 function getActionLabel(item: WeeklyScheduleItem): string {
-  if (item.type === 'event') return 'Xem sự kiện & điểm danh →';
-  if (item.type === 'duty') return 'Vào Trực Văn phòng →';
-  return 'Mở đơn mượn dụng cụ →';
+  if (item.type === 'event') return 'Xem sự kiện & điểm danh';
+  if (item.type === 'duty') return 'Vào trực Văn phòng';
+  return 'Mở đơn mượn dụng cụ';
 }
 
 function getPillVariantClass(item: WeeklyScheduleItem): string {
@@ -93,6 +93,7 @@ export default function StudentWeeklyTimetable({
   const [typeFilter, setTypeFilter] = useState<CategoryFilter>('all');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [mobileSelectedDate, setMobileSelectedDate] = useState<string>(todayVN);
+  const [showEmptyGrid, setShowEmptyGrid] = useState<boolean>(false);
 
   const allItems = useMemo(
     () =>
@@ -219,13 +220,15 @@ export default function StudentWeeklyTimetable({
     return PERIODS.find((p) => p.key === selectedItem.period)?.label || '';
   }, [selectedItem]);
 
+  const isEmptyCollapsed = weekAllItems.length === 0 && !showEmptyGrid;
+
   return (
-    <section className={styles.timetableCard} aria-label="Lịch hoạt động tuần">
+    <section className={styles.timetableCard} aria-label="Lịch hoạt động">
       {/* Header Row */}
       <div className={styles.headerRow}>
         <div className={styles.titleGroup}>
-          <CalendarIcon size={17} color="var(--text-brand-strong)" />
-          <h3 className={styles.titleText}>Lịch hoạt động tuần</h3>
+          <CalendarIcon size={16} color="var(--text-secondary)" />
+          <h3 className={styles.titleText}>Lịch hoạt động</h3>
           {weekRangeLabel && <span className={styles.weekRange}>{weekRangeLabel}</span>}
           {filteredWeekItems.length > 0 && (
             <span className={styles.weekCountBadge}>{filteredWeekItems.length} lịch</span>
@@ -272,23 +275,23 @@ export default function StudentWeeklyTimetable({
           <div className={styles.overdueLeft}>
             <AlertTriangleIcon size={15} color="var(--status-red-text)" />
             <span>
-              Bạn có <strong>{overdueItems.length}</strong> lịch trả dụng cụ VPĐ đã quá hạn!
+              Bạn có <strong>{overdueItems.length}</strong> lịch trả dụng cụ VPĐ đã quá hạn.
             </span>
           </div>
           <Link href="/office/borrow" className={styles.overdueLink}>
-            Xem &amp; trả đồ →
+            Xem &amp; trả đồ
           </Link>
         </div>
       )}
 
-      {/* Today Daily Summary Notification Strip */}
+      {/* Today Summary Strip */}
       {isViewingCurrentWeek && todayPendingItems.length > 0 && (
         <div className={styles.todayBanner}>
           <div className={styles.todayLeft}>
-            <ClockIcon size={15} color="var(--text-brand)" />
+            <ClockIcon size={14} color="var(--text-brand)" />
             <span>
               Hôm nay ({formatDateShortVN(todayVN)}) có{' '}
-              <strong>{todayPendingItems.length}</strong> lịch: {todayPendingItems[0].title} (
+              <strong>{todayPendingItems.length}</strong> hoạt động: {todayPendingItems[0].title} (
               {todayPendingItems[0].timeLabel})
             </span>
           </div>
@@ -300,12 +303,12 @@ export default function StudentWeeklyTimetable({
               setSelectedItemId(todayPendingItems[0].id);
             }}
           >
-            Xem chi tiết
+            Chi tiết
           </button>
         </div>
       )}
 
-      {/* Filter / Category Legend Pills (rendered when week has scheduled items) */}
+      {/* Category Filter Pills (shown when week has items) */}
       {weekAllItems.length > 0 && (
         <div className={styles.filterRow} role="group" aria-label="Lọc loại lịch">
           <button
@@ -348,78 +351,93 @@ export default function StudentWeeklyTimetable({
         </div>
       )}
 
-      {/* Desktop 7-Column Timetable Grid (>= 680px) */}
-      <div className={styles.desktopGridWrap} data-testid="weekly-timetable-grid">
-        <div className={styles.timetableGrid}>
-          <div className={styles.cornerHeader}>Buổi</div>
+      {/* Desktop View: Collapsed 1-Row Strip when Empty vs Full 7-Column Grid when Active */}
+      {isEmptyCollapsed ? (
+        <div className={styles.collapsedWeekStrip}>
           {weekDays.map((day) => {
             const isToday = day.date === todayVN;
             return (
               <div
                 key={day.date}
-                className={`${styles.dayHeader} ${day.isWeekend ? styles.dayHeaderWeekend : ''} ${
-                  isToday ? styles.dayHeaderToday : ''
+                className={`${styles.collapsedDayCell} ${
+                  isToday ? styles.collapsedDayToday : ''
                 }`}
               >
                 <span className={styles.dayShort}>{day.dayShort}</span>
-                <span className={styles.dayNum}>{day.dayLabel}</span>
+                <span className={styles.dayNum}>{day.dayLabel.slice(0, 2)}</span>
               </div>
             );
           })}
-
-          {PERIODS.map((period) => {
-            const rowHasItems = weekDays.some(
-              (d) => (cellItemsMap.get(`${d.date}__${period.key}`)?.length || 0) > 0
-            );
-            return (
-              <React.Fragment key={period.key}>
-                <div className={styles.periodLabelCell}>{period.label}</div>
-                {weekDays.map((day) => {
-                  const isToday = day.date === todayVN;
-                  const cellItems = cellItemsMap.get(`${day.date}__${period.key}`) || [];
-                  return (
-                    <div
-                      key={`${day.date}-${period.key}`}
-                      className={`${styles.gridCell} ${
-                        !rowHasItems ? styles.gridCellEmptyRow : ''
-                      } ${day.isWeekend ? styles.gridCellWeekend : ''} ${
-                        isToday ? styles.gridCellToday : ''
-                      }`}
-                    >
-                      {cellItems.map((item) => {
-                        const isSelected = selectedItemId === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() =>
-                              setSelectedItemId((prev) => (prev === item.id ? null : item.id))
-                            }
-                            className={`${styles.itemPill} ${getPillVariantClass(item)} ${
-                              isSelected ? styles.itemPillSelected : ''
-                            }`}
-                            title={`${item.timeLabel} · ${item.title}`}
-                          >
-                            <div className={styles.pillMetaRow}>
-                              <span className={styles.pillTime}>{item.timeLabel}</span>
-                              <span className={styles.pillBadge}>
-                                {item.status === 'completed'
-                                  ? `✓ ${item.badgeLabel}`
-                                  : item.badgeLabel}
-                              </span>
-                            </div>
-                            <span className={styles.pillTitle}>{item.title}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </React.Fragment>
-            );
-          })}
         </div>
-      </div>
+      ) : (
+        <div className={styles.desktopGridWrap} data-testid="weekly-timetable-grid">
+          <div className={styles.timetableGrid}>
+            <div className={styles.cornerHeader}>Buổi</div>
+            {weekDays.map((day) => {
+              const isToday = day.date === todayVN;
+              return (
+                <div
+                  key={day.date}
+                  className={`${styles.dayHeader} ${
+                    day.isWeekend ? styles.dayHeaderWeekend : ''
+                  } ${isToday ? styles.dayHeaderToday : ''}`}
+                >
+                  <span className={styles.dayShort}>{day.dayShort}</span>
+                  <span className={styles.dayNum}>{day.dayLabel}</span>
+                </div>
+              );
+            })}
+
+            {PERIODS.map((period) => {
+              const rowHasItems = weekDays.some(
+                (d) => (cellItemsMap.get(`${d.date}__${period.key}`)?.length || 0) > 0
+              );
+              return (
+                <React.Fragment key={period.key}>
+                  <div className={styles.periodLabelCell}>{period.label}</div>
+                  {weekDays.map((day) => {
+                    const isToday = day.date === todayVN;
+                    const cellItems = cellItemsMap.get(`${day.date}__${period.key}`) || [];
+                    return (
+                      <div
+                        key={`${day.date}-${period.key}`}
+                        className={`${styles.gridCell} ${
+                          !rowHasItems ? styles.gridCellEmptyRow : ''
+                        } ${day.isWeekend ? styles.gridCellWeekend : ''} ${
+                          isToday ? styles.gridCellToday : ''
+                        }`}
+                      >
+                        {cellItems.map((item) => {
+                          const isSelected = selectedItemId === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() =>
+                                setSelectedItemId((prev) => (prev === item.id ? null : item.id))
+                              }
+                              className={`${styles.itemPill} ${getPillVariantClass(item)} ${
+                                isSelected ? styles.itemPillSelected : ''
+                              }`}
+                              title={`${item.timeLabel} · ${item.title}`}
+                            >
+                              <div className={styles.pillMetaRow}>
+                                <span className={styles.pillTime}>{item.timeLabel}</span>
+                                <span className={styles.pillBadge}>{item.badgeLabel}</span>
+                              </div>
+                              <span className={styles.pillTitle}>{item.title}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Mobile 7-Day Selector + Selected Day Agenda (< 680px) */}
       <div className={styles.mobileAgendaWrap} data-testid="weekly-timetable-mobile">
@@ -455,72 +473,79 @@ export default function StudentWeeklyTimetable({
           })}
         </div>
 
-        <div className={styles.mobileDayCards}>
-          {mobileDayItems.length === 0 ? (
-            <div className={styles.mobileEmptyDay}>
-              <span>
-                {mobileDayColumn?.dayFull} ({mobileDayColumn?.dayLabel}) chưa có lịch.
-              </span>
-              {firstOtherDayInWeekWithItem && (
-                <button
-                  type="button"
-                  className={styles.quietJumpBtn}
-                  onClick={() => setMobileSelectedDate(firstOtherDayInWeekWithItem.date)}
-                >
-                  Xem {firstOtherDayInWeekWithItem.dayShort} ({firstOtherDayInWeekWithItem.dayLabel})
-                </button>
-              )}
-            </div>
-          ) : (
-            mobileDayItems.map((item) => {
-              const pLabel = PERIODS.find((p) => p.key === item.period)?.label || '';
-              return (
-                <div
-                  key={`m-${item.id}`}
-                  className={`${styles.mobileAgendaCard} ${getPillVariantClass(item)}`}
-                >
-                  <div className={styles.mobileAgendaCardTop}>
-                    <span className={styles.pillTime}>
-                      {pLabel} · {item.timeLabel}
-                    </span>
-                    <span
-                      className={`${styles.detailStatusBadge} ${getStatusBadgeClass(item.status)}`}
-                    >
-                      {item.badgeLabel} · {STATUS_LABEL[item.status]}
-                    </span>
-                  </div>
-                  <div className={styles.detailTitle}>{item.title}</div>
-                  {item.subtitle && <div className={styles.detailSub}>{item.subtitle}</div>}
-                  <div className={styles.mobileAgendaCardActions}>
-                    <Link href={item.href} className={styles.detailPrimaryLink}>
-                      {getActionLabel(item)}
-                    </Link>
-                    {item.type === 'event' && item.status === 'today' && onOpenScanner && (
-                      <button
-                        type="button"
-                        onClick={onOpenScanner}
-                        className={styles.detailScanBtn}
+        {weekAllItems.length > 0 && (
+          <div className={styles.mobileDayCards}>
+            {mobileDayItems.length === 0 ? (
+              <div className={styles.mobileEmptyDay}>
+                <span>
+                  {mobileDayColumn?.dayFull} ({mobileDayColumn?.dayLabel}) chưa có lịch.
+                </span>
+                {firstOtherDayInWeekWithItem && (
+                  <button
+                    type="button"
+                    className={styles.quietJumpBtn}
+                    onClick={() => setMobileSelectedDate(firstOtherDayInWeekWithItem.date)}
+                  >
+                    Xem {firstOtherDayInWeekWithItem.dayShort} (
+                    {firstOtherDayInWeekWithItem.dayLabel})
+                  </button>
+                )}
+              </div>
+            ) : (
+              mobileDayItems.map((item) => {
+                const pLabel = PERIODS.find((p) => p.key === item.period)?.label || '';
+                return (
+                  <div
+                    key={`m-${item.id}`}
+                    className={`${styles.mobileAgendaCard} ${getPillVariantClass(item)}`}
+                  >
+                    <div className={styles.mobileAgendaCardTop}>
+                      <span className={styles.pillTime}>
+                        {pLabel} · {item.timeLabel}
+                      </span>
+                      <span
+                        className={`${styles.detailStatusBadge} ${getStatusBadgeClass(
+                          item.status
+                        )}`}
                       >
-                        <ScanCameraIcon size={13} color="#ffffff" />
-                        <span>Quét QR điểm danh</span>
-                      </button>
-                    )}
+                        {item.badgeLabel} · {STATUS_LABEL[item.status]}
+                      </span>
+                    </div>
+                    <div className={styles.detailTitle}>{item.title}</div>
+                    {item.subtitle && <div className={styles.detailSub}>{item.subtitle}</div>}
+                    <div className={styles.mobileAgendaCardActions}>
+                      <Link href={item.href} className={styles.detailPrimaryLink}>
+                        {getActionLabel(item)}
+                      </Link>
+                      {item.type === 'event' && item.status === 'today' && onOpenScanner && (
+                        <button
+                          type="button"
+                          onClick={onOpenScanner}
+                          className={styles.detailScanBtn}
+                        >
+                          <ScanCameraIcon size={13} color="#ffffff" />
+                          <span>Quét QR điểm danh</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })
-          )}
-        </div>
+                );
+              })
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Inline Detail Card on Desktop Click / Today Click */}
+      {/* Inline Detail Card on Desktop Click */}
       {selectedItem && (
         <div className={styles.detailCard} data-testid="timetable-item-detail">
           <div className={styles.detailTop}>
             <div className={styles.detailBadges}>
               <span className={styles.detailTypeBadge}>{selectedItem.badgeLabel}</span>
               <span
-                className={`${styles.detailStatusBadge} ${getStatusBadgeClass(selectedItem.status)}`}
+                className={`${styles.detailStatusBadge} ${getStatusBadgeClass(
+                  selectedItem.status
+                )}`}
               >
                 {STATUS_LABEL[selectedItem.status]}
               </span>
@@ -540,7 +565,9 @@ export default function StudentWeeklyTimetable({
           <div className={styles.detailMeta}>
             <span>
               <ClockIcon size={13} />{' '}
-              {selectedDayCol ? `${selectedDayCol.dayFull}, ${selectedDayCol.dayLabel}` : formatDateShortVN(selectedItem.date)}{' '}
+              {selectedDayCol
+                ? `${selectedDayCol.dayFull}, ${selectedDayCol.dayLabel}`
+                : formatDateShortVN(selectedItem.date)}{' '}
               · Buổi {selectedPeriodLabel} ({selectedItem.timeLabel})
             </span>
             {selectedItem.meta?.roomName && (
@@ -566,7 +593,7 @@ export default function StudentWeeklyTimetable({
         </div>
       )}
 
-      {/* Slim Non-Duplicate Empty / Filtered Footer */}
+      {/* Slim Empty / Filtered Footer */}
       {weekAllItems.length === 0 ? (
         <div className={styles.quietFooter}>
           <div className={styles.quietLeft}>
@@ -585,24 +612,20 @@ export default function StudentWeeklyTimetable({
                     setMobileSelectedDate(nextUpcomingAfterWeek.date);
                   }}
                 >
-                  Xem tuần đó →
+                  Xem tuần đó
                 </button>
               </>
             ) : (
-              <span>Tuần này chưa có lịch sự kiện, trực VPĐ hay mượn dụng cụ.</span>
+              <span>Tuần này chưa có lịch sự kiện, trực văn phòng hay mượn dụng cụ.</span>
             )}
           </div>
-          <div className={styles.quietLegend} aria-label="Chú thích màu lịch">
-            <span className={styles.quietLegendItem}>
-              <span className={`${styles.dot} ${styles.dotEvent}`} /> Sự kiện
-            </span>
-            <span className={styles.quietLegendItem}>
-              <span className={`${styles.dot} ${styles.dotDuty}`} /> Trực VPĐ
-            </span>
-            <span className={styles.quietLegendItem}>
-              <span className={`${styles.dot} ${styles.dotBorrow}`} /> Dụng cụ
-            </span>
-          </div>
+          <button
+            type="button"
+            className={styles.expandGridBtn}
+            onClick={() => setShowEmptyGrid((prev) => !prev)}
+          >
+            {showEmptyGrid ? 'Thu gọn lưới' : 'Mở lưới tuần'}
+          </button>
         </div>
       ) : (
         filteredWeekItems.length === 0 && (

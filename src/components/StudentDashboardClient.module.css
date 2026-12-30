@@ -1,15 +1,98 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PTIT Minimal Student Portal (Desktop 2-Column + Mobile Native Flow)
+   Zero nested-card clutter · Crisp 1px hairlines · Tabular numerals · #C8102E CTA
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.overviewWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.overviewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.desktopHeadingBlock {
+  display: block;
+}
+
+.pageHeading {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.mobileIdentityBlock {
+  display: none;
+}
+
+.mobileStudentName {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.mobileStudentMeta {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.metaSep {
+  color: var(--text-subtle);
+}
+
+.editProfileBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 32px;
+  padding: 0 0.7rem;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.editProfileBtn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
 /* ── 2-Column Student Portal Layout ── */
 .portalGrid {
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-columns: 336px minmax(0, 1fr);
   gap: 1.25rem;
-  align-items: stretch;
+  align-items: start;
 }
 
 .leftColumn {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .rightColumn {
@@ -19,33 +102,31 @@
   min-width: 0;
 }
 
-/* ── Officer Top Banner (Sleek Single-Row Institutional Bar) ── */
+/* ── Officer Shortcut Bar ── */
 .officerBanner {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-left: var(--hero-border-left, 3px solid var(--brand-accent));
-  border-radius: 12px;
-  padding: 0.62rem 1rem;
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1rem;
   flex-wrap: wrap;
   gap: 0.75rem;
-  box-shadow: var(--card-shadow);
 }
 
 .officerTitle {
-  font-size: 0.86rem;
-  font-weight: 700;
+  font-size: 0.84rem;
+  font-weight: 600;
   color: var(--text-primary);
   display: block;
 }
 
 .officerSub {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .officerActions {
@@ -55,551 +136,644 @@
   align-items: center;
 }
 
-.officerBtnSecondary {
-  background: var(--bg-surface);
-  color: var(--text-body);
-  border: 1px solid var(--border-strong);
-  padding: 0.42rem 0.85rem;
+/* ── Shared Buttons ── */
+.btnPrimary,
+.btnPrimarySm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   border-radius: 8px;
-  font-size: 0.8rem;
-  font-weight: 700;
+  border: 1px solid var(--ptit-red, #c8102e);
+  background: var(--ptit-red, #c8102e);
+  color: #ffffff;
+  font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
   transition: background 0.14s ease, border-color 0.14s ease;
 }
 
-.officerBtnSecondary:hover {
+.btnPrimary {
+  height: 38px;
+  padding: 0 1rem;
+  font-size: 0.84rem;
+}
+
+.btnPrimarySm {
+  height: 34px;
+  padding: 0 0.85rem;
+  font-size: 0.8rem;
+}
+
+.btnPrimary:hover:not(:disabled),
+.btnPrimarySm:hover:not(:disabled) {
+  background: var(--ptit-red-hover, #a60d26);
+  border-color: var(--ptit-red-hover, #a60d26);
+}
+
+.btnPrimarySm:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btnNeutral,
+.btnNeutralSm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-body);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.btnNeutral {
+  height: 38px;
+  padding: 0 0.95rem;
+  font-size: 0.84rem;
+}
+
+.btnNeutralSm {
+  height: 34px;
+  padding: 0 0.8rem;
+  font-size: 0.8rem;
+}
+
+.btnNeutral:hover,
+.btnNeutralSm:hover {
   background: var(--bg-subtle);
-  border-color: #94a3b8;
+  border-color: var(--border-strong);
   color: var(--text-primary);
 }
 
-.officerBtnPrimary {
-  background: #1d4ed8;
-  color: #ffffff;
-  border: 1px solid var(--brand-accent);
-  padding: 0.42rem 0.9rem;
+.btnDarkSm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 0.85rem;
   border-radius: 8px;
+  border: 1px solid var(--btn-dark-bg);
+  background: var(--btn-dark-bg);
+  color: #ffffff;
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   transition: background 0.14s ease;
 }
 
-.officerBtnPrimary:hover {
-  background: #1e40af;
+.btnDarkSm:hover {
+  background: var(--btn-dark-hover);
 }
 
-/* ── Unified Digital Member ID Card ── */
-.memberIdCard {
+/* ── Electronic PTIT Student ID Card ── */
+.studentIdCard {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
-  padding: 1rem;
+  border-radius: 12px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  flex: 1;
-  gap: 0.85rem;
-  box-shadow: var(--card-shadow);
 }
 
-.memberIdTop {
+.idCardBrandBar {
+  height: 3px;
+  width: 100%;
+  background: var(--ptit-red, #c8102e);
+}
+
+.idCardTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-bottom: 0.75rem;
+  padding: 0.72rem 0.95rem;
   border-bottom: 1px solid var(--border-color);
 }
 
-.memberIdBadges {
-  display: flex;
+.idCardCrestRow {
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+  gap: 0.45rem;
   min-width: 0;
 }
 
-.editProfileMiniBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.28rem 0.6rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  font-size: 0.73rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
+.idCardCrestDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ptit-red, #c8102e);
   flex-shrink: 0;
-  transition: background 0.14s ease, color 0.14s ease;
 }
 
-.editProfileMiniBtn:hover {
-  background: var(--bg-muted);
-  color: var(--text-primary);
+.idCardIssuer {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cohortTag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  padding: 0.12rem 0.45rem;
+  border-radius: 5px;
+  flex-shrink: 0;
 }
 
 .embeddedQrCard {
   border: none !important;
-  box-shadow: none !important;
-  padding: 0.25rem 0 0 !important;
+  border-radius: 0 !important;
+  padding: 1rem 1rem 0.9rem !important;
   background: transparent !important;
 }
 
-.memberIdMetaRow {
+.idCardFooter {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
+  gap: 0.42rem;
   flex-wrap: wrap;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  padding: 0.55rem 0.75rem;
+  padding: 0.62rem 0.9rem;
+  border-top: 1px solid var(--border-color);
   background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-}
-
-.memberIdDot {
-  color: var(--border-strong);
-}
-
-.lcdBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.22rem 0.6rem;
-  border-radius: 999px;
   font-size: 0.74rem;
-  font-weight: 700;
+  color: var(--text-muted);
 }
 
-.cohortBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  background: var(--bg-muted);
+.idCardUnit {
+  font-weight: 500;
   color: var(--text-secondary);
-  border: 1px solid var(--border-color);
 }
 
-/* ── Scan Event Section (Integrated into ID Card) ── */
-.scanEventSection {
+.idCardPhoneBtn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.idCardPhoneBtn:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.idCardPhoneMissing {
+  color: var(--status-amber-text);
+  font-weight: 600;
+}
+
+/* ── Primary Check-In Button Directly Below Student ID Card ── */
+.primaryScanBlock {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding-top: 0.15rem;
 }
 
-.scanEventButton {
+.scanPrimaryBtn {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
   width: 100%;
-  padding: 0.78rem 1rem;
-  background: var(--btn-dark-bg);
+  height: 44px;
+  padding: 0 1rem;
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
-  border: none;
+  border: 1px solid var(--ptit-red, #c8102e);
   border-radius: 10px;
-  font-weight: 700;
-  font-size: 0.88rem;
+  font-weight: 600;
+  font-size: 0.9rem;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.12s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
 
-.scanEventButton:hover {
-  background: var(--btn-dark-hover);
+.scanPrimaryBtn:hover {
+  background: var(--ptit-red-hover, #a60d26);
+  border-color: var(--ptit-red-hover, #a60d26);
 }
 
-.scanEventButton:active {
+.scanPrimaryBtn:active {
   transform: scale(0.99);
 }
 
-.scanHelpText {
-  font-size: 0.74rem;
-  color: var(--text-muted);
-  margin: 0.45rem 0 0 0;
-  line-height: 1.4;
-}
-
-/* ── Missing Phone Alert Banner ── */
-.phoneAlert {
-  background: var(--tint-amber-bg);
-  border: 1px solid var(--tint-amber-border);
-  border-radius: 12px;
-  padding: 0.85rem 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem;
-  flex-wrap: wrap;
-}
-
-.phoneAlertBtn {
-  padding: 0.45rem 0.85rem;
-  background: #b45309;
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.phoneAlertBtn:hover {
-  background: #92400e;
-}
-
-/* ── Left Column Compact 3-Stat Summary Card ── */
-.sideStatsCard {
+/* ── Compact 3-Metric Tabular Strip ── */
+.statsStrip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: 10px;
   overflow: hidden;
-  box-shadow: var(--card-shadow);
 }
 
-.sideStatItem {
+.statCell {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.16rem;
-  padding: 0.78rem 0.5rem;
+  gap: 0.14rem;
+  padding: 0.68rem 0.45rem;
   text-decoration: none;
   text-align: center;
   transition: background 0.14s ease;
   min-width: 0;
 }
 
-a.sideStatItem:hover {
-  background: var(--tint-blue-bg);
+a.statCell:hover {
+  background: var(--bg-subtle);
 }
 
-.sideStatMid {
+.statCellMid {
   border-left: 1px solid var(--border-color);
   border-right: 1px solid var(--border-color);
 }
 
-.sideStatValue {
-  font-size: 1.18rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.sideStatLabel {
-  font-size: 0.69rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  line-height: 1.2;
-}
-
-.sideRoleCard {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-left: var(--hero-border-left, 3px solid var(--brand-accent));
-  border-radius: 14px;
-  padding: 0.85rem 0.95rem;
-  box-shadow: var(--card-shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.sideRoleHeader {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.sideRoleTitle {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.3;
-}
-
-.sideRoleDesc {
-  margin: 0;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-.sideRoleBtn {
-  align-self: flex-start;
-  padding: 0.4rem 0.8rem;
-  border-radius: 8px;
-  background: #1d4ed8;
-  color: #ffffff;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background 0.14s ease;
-}
-
-.sideRoleBtn:hover {
-  background: #1e40af;
-}
-
-/* ── Unified Neutral 3-Stat KPI Grid ── */
-.kpiGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.kpiCard {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 0.95rem 1.05rem;
-  box-shadow: var(--card-shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  text-decoration: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-a.kpiCard:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-subtle);
-}
-
-.kpiLabel {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
-
-.kpiValue {
-  font-size: 1.55rem;
-  font-weight: 800;
+.statValue {
+  font-size: 1.12rem;
+  font-weight: 600;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
 
-.kpiSub {
-  font-size: 0.73rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-/* ── Calm Light-Institutional Discovery Action Strip ── */
-.discoverCta {
-  background: var(--tint-blue-bg);
-  border: 1px solid var(--tint-blue-border);
-  border-radius: 14px;
-  padding: 0.78rem 1.1rem;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.discoverEyebrow {
+.statLabel {
   font-size: 0.69rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: var(--text-brand);
-  letter-spacing: 0.05em;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.2;
 }
 
-.discoverHeading {
-  font-size: 0.9rem;
-  font-weight: 700;
-  margin-top: 0.12rem;
-  color: var(--text-primary);
-}
-
-.discoverCtaBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.48rem 0.92rem;
-  background: #1d4ed8;
-  color: #ffffff;
-  border-radius: 9px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background 0.14s ease;
-}
-
-.discoverCtaBtn:hover {
-  background: #1e40af;
-}
-
-.delegateBanner {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-left: var(--hero-border-left, 3px solid var(--brand-accent));
-  border-radius: 12px;
-  padding: 0.9rem 1.15rem;
+/* ── Missing Phone Notice ── */
+.phoneAlert {
+  background: var(--tint-amber-bg);
+  border: 1px solid var(--tint-amber-border);
+  border-radius: 10px;
+  padding: 0.65rem 0.9rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
 }
 
-.delegateBtn {
-  padding: 0.45rem 0.9rem;
-  border-radius: 8px;
-  background: #1d4ed8;
-  color: #ffffff;
+.phoneAlertText {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 210px;
   font-size: 0.8rem;
-  font-weight: 700;
-  text-decoration: none;
+  font-weight: 500;
+  color: var(--text-body);
+}
+
+.phoneAlertBtn {
+  height: 30px;
+  padding: 0 0.75rem;
+  background: var(--bg-surface);
+  color: var(--status-amber-text);
+  border: 1px solid var(--tint-amber-border);
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
   white-space: nowrap;
 }
 
-.delegateBtn:hover {
-  background: #1e40af;
+.phoneAlertBtn:hover {
+  background: var(--tint-amber-strong);
 }
 
-/* ── Profile & Recent Proofs Summary Card ── */
-.profileCard {
+/* ── Flat List Panels (Hoạt động sắp tới & Minh chứng gần đây) ── */
+.listPanel {
   background: var(--bg-surface);
-  border-radius: 16px;
-  padding: 1.05rem 1.15rem;
   border: 1px solid var(--border-color);
-  box-shadow: var(--card-shadow);
-  flex: 1;
+  border-radius: 12px;
+  padding: 0.95rem 1.1rem;
   display: flex;
   flex-direction: column;
 }
 
-.profileHeader {
+.panelHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem;
-  flex-wrap: wrap;
-  padding-bottom: 0.9rem;
-  margin-bottom: 1rem;
+  gap: 0.75rem;
+  padding-bottom: 0.65rem;
   border-bottom: 1px solid var(--border-color);
 }
 
-.profileGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
+.panelTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
 }
 
-.profileField {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.8rem;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
+.panelAllLink {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.profileFieldLabel {
-  font-size: 0.78rem;
+.panelAllLink:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.flatEmptyRow {
+  padding: 1rem 0 0.25rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.inlineLink {
+  color: var(--text-primary);
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.flatList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.flatRow {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.flatRow:last-child {
+  border-bottom: none;
+}
+
+.upcomingRowLink {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.72rem 0.35rem;
+  margin: 0 -0.35rem;
+  border-radius: 7px;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.12s ease;
+}
+
+.upcomingRowLink:hover {
+  background: var(--bg-subtle);
+}
+
+.dateBox {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1.1;
+}
+
+.dateBoxDay {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dateBoxMonth {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.rowTitle {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.rowSub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowActionTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rowActionRegistered {
+  color: var(--text-secondary);
+}
+
+.rowActionOpen {
+  color: var(--ptit-red-text, #c8102e);
   font-weight: 600;
 }
 
-.profileFieldValue {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  text-align: right;
+.proofRowInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.72rem 0;
+  flex-wrap: wrap;
 }
 
-/* ── Tabbed Content Panel ── */
-.historySection {
+.proofRowRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.statusInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.dotGreen {
+  background: #16a34a;
+}
+
+.dotAmber {
+  background: #d97706;
+}
+
+.dotBlue {
+  background: var(--text-secondary);
+}
+
+.dotRed {
+  background: #dc2626;
+}
+
+/* ── Unit / Officer Fallback Welcome Card ── */
+.unitWelcomeCard {
+  max-width: 720px;
+  margin: 1.25rem auto;
+  padding: 1.5rem;
   background: var(--bg-surface);
-  border-radius: 16px;
-  padding: 1.35rem 1.5rem;
-  box-shadow: var(--card-shadow);
+  border-radius: 12px;
   border: 1px solid var(--border-color);
 }
 
-.panelTabsRow {
+.unitWelcomeHeader {
   display: flex;
   align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.85rem;
+}
+
+.unitIconBox {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.unitEyebrow {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.unitTitle {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0.1rem 0 0;
+}
+
+.unitDesc {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  margin: 0 0 1.25rem;
+}
+
+.unitActions {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+/* ── Dedicated Sub-Tabs (history | registered | delegate) ── */
+.historySection {
+  background: var(--bg-surface);
+  border-radius: 12px;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--border-color);
+}
+
+.historyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.historyTitle {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.subpageActions {
+  display: flex;
   gap: 0.45rem;
   flex-wrap: wrap;
-  padding-bottom: 1rem;
-  margin-bottom: 1.1rem;
-  border-bottom: 1.5px solid var(--border-color);
 }
 
-.panelTab {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.52rem 0.95rem;
-  border-radius: 10px;
-  border: 1.5px solid var(--border-color);
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.panelTab:hover {
-  border-color: var(--tint-blue-border);
-  color: var(--text-brand);
-}
-
-.panelTabActive {
-  background: #1d4ed8;
-  border-color: var(--brand-accent);
-  color: #ffffff;
-}
-
-.panelTabActive:hover {
-  background: #1e40af;
-  color: #ffffff;
-}
-
-.panelTabCount {
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  background: var(--bg-muted);
-}
-
-.panelTabActive .panelTabCount {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-/* ── History Filters ── */
 .filterToolbar {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
-  margin-bottom: 1rem;
+  margin-bottom: 0.85rem;
 }
 
 .searchInputWrap {
@@ -610,26 +784,25 @@ a.kpiCard:hover {
 
 .searchInput {
   width: 100%;
-  height: 38px;
-  padding: 0 2rem 0 2.2rem;
-  border-radius: 10px;
-  border: 1.5px solid var(--border-strong);
+  height: 36px;
+  padding: 0 1rem 0 2.1rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
   background: var(--bg-input);
   font-size: 0.84rem;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--text-primary);
   box-sizing: border-box;
   outline: none;
 }
 
 .searchInput:focus {
-  border-color: #2563eb;
-  background: var(--bg-surface);
+  border-color: var(--text-primary);
 }
 
 .searchIcon {
   position: absolute;
-  left: 0.7rem;
+  left: 0.68rem;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
@@ -638,14 +811,14 @@ a.kpiCard:hover {
 }
 
 .semesterSelect {
-  height: 38px;
+  height: 36px;
   padding: 0 0.75rem;
-  border-radius: 10px;
-  border: 1.5px solid var(--border-strong);
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
   background: var(--bg-input);
   color: var(--text-body);
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 500;
   outline: none;
 }
 
@@ -653,53 +826,52 @@ a.kpiCard:hover {
   display: flex;
   gap: 0.35rem;
   flex-wrap: wrap;
-  margin-bottom: 1rem;
+  margin-bottom: 0.85rem;
 }
 
 .rolePill {
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
+  padding: 0.26rem 0.65rem;
+  border-radius: 6px;
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
-.rolePillActive {
-  background: var(--tint-blue-bg);
-  border-color: #2563eb;
-  color: var(--text-brand);
-}
-
-.historyHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.historyTitle {
-  font-size: 1.05rem;
-  font-weight: 800;
-  margin: 0;
+.rolePill:hover {
+  border-color: var(--border-strong);
   color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+}
+
+.rolePillActive {
+  background: var(--btn-dark-bg);
+  border-color: var(--btn-dark-bg);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .emptyHistory {
   color: var(--text-muted);
   text-align: center;
-  padding: 2.25rem 1rem;
-  font-size: 0.9rem;
+  padding: 2rem 1rem;
+  font-size: 0.86rem;
   background: var(--bg-subtle);
-  border-radius: 12px;
-  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+}
+
+.emptyLead {
+  margin: 0 0 0.75rem;
+  font-weight: 500;
+}
+
+.loadingNote {
+  text-align: center;
+  padding: 1.75rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
 }
 
 .historyList {
@@ -708,54 +880,35 @@ a.kpiCard:hover {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-.recentHistoryList {
-  gap: 0.6rem;
-  flex: 1;
-  justify-content: flex-start;
 }
 
 .historyItem {
-  padding: 1rem 1.1rem;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  transition: all 0.15s ease;
+  gap: 0.45rem;
 }
 
-.recentHistoryItem {
-  padding: 0.78rem 1rem;
-  gap: 0.38rem;
-  flex: 1;
-  max-height: 92px;
-  justify-content: center;
-}
-
-.historyItem:hover {
-  background: var(--bg-surface);
-  border-color: var(--border-strong);
-  box-shadow: var(--card-shadow);
+.historyItem:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 .historyMeta {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 
 .eventName {
-  font-weight: 700;
-  font-size: 0.96rem;
+  font-weight: 600;
+  font-size: 0.92rem;
   color: var(--text-primary);
 }
 
 .semester {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
   display: flex;
   align-items: center;
@@ -763,57 +916,529 @@ a.kpiCard:hover {
   flex-wrap: wrap;
 }
 
+.semesterTag {
+  padding: 0.1rem 0.42rem;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 0.71rem;
+  font-weight: 500;
+}
+
+.sessionNote {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .historyDetails {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 0.25rem;
-  padding-top: 0.55rem;
-  border-top: 1px dashed var(--border-color);
   gap: 0.5rem;
   flex-wrap: wrap;
 }
 
-.time {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  font-weight: 600;
+.historyBadgesGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
+.sessionRatioTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.48rem;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.sessionRatioFull {
+  background: var(--tint-green-bg);
+  color: var(--status-green-text);
+  border: 1px solid var(--tint-green-border);
+}
+
+.sessionRatioPartial {
+  background: var(--tint-amber-bg);
+  color: var(--status-amber-text);
+  border: 1px solid var(--tint-amber-border);
+}
+
+.time {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Registered Events Grid ── */
+.registeredGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.85rem;
+}
+
+.registeredCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.registeredCardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.registeredEventTitle {
+  margin: 0 0 0.45rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.registeredMetaList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.registeredMetaRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.registeredRoleText {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.registeredDetailBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 0.85rem;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.registeredDetailBtn:hover {
+  background: var(--bg-muted);
+  border-color: var(--border-strong);
+}
+
+.pastMissedSection {
+  margin-top: 1.5rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.pastMissedHeading {
+  margin: 0 0 0.75rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pastMissedCard {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.pastMissedTitle {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-body);
+  line-height: 1.35;
+}
+
+/* ── Class Delegate Lookup (Clean Flat Header) ── */
+.delegateInfoBar {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  padding: 1rem 1.15rem;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.delegateEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ptit-red-text, #c8102e);
+}
+
+.delegateHeading {
+  margin: 0.25rem 0 0.15rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.delegateDesc {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.delegateDaysBox {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.delegateDaysLabel {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.delegateDaysVal {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--status-green-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.monoCode {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.studentCellName {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.attendedCountTag {
+  display: inline-block;
+  padding: 0.16rem 0.52rem;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+}
+
+.attendedCountPositive {
+  background: var(--tint-green-bg);
+  color: var(--status-green-text);
+  border-color: var(--tint-green-border);
+}
+
+.tableActionBtn {
+  height: 30px;
+  padding: 0 0.68rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-weight: 500;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.tableActionBtn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+/* ── Modals (Profile & Classmate Proofs) ── */
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 9, 11, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.modalDialog {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.35rem;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: var(--dropdown-shadow);
+}
+
+.modalDialogWide {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 700px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--dropdown-shadow);
+  overflow: hidden;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modalDialogWide .modalHeader {
+  padding: 1.15rem 1.35rem 0.95rem;
+}
+
+.modalTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.modalCloseBtn {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  color: var(--text-secondary);
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.modalCloseBtn:hover {
+  background: var(--bg-muted);
+  color: var(--text-primary);
+}
+
+.modalForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding-top: 1rem;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.fieldLabel {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-body);
+}
+
+.fieldInput {
+  width: 100%;
+  height: 40px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-input);
+  font-weight: 400;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  box-sizing: border-box;
+  outline: none;
+}
+
+.fieldInput:focus {
+  border-color: var(--text-primary);
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+
+.classmateSub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.classmateBody {
+  padding: 1.15rem 1.35rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.classmateSummaryBox {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.75rem 0.95rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.classmateSummaryLabel {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.classmateSummaryVal {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--status-green-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.errorBox {
+  padding: 1rem;
+  background: var(--tint-red-bg);
+  border: 1px solid var(--tint-red-border);
+  border-radius: 8px;
+  color: var(--status-red-text);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.84rem;
+}
+
+.errorBox p {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.simpleTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.simpleTable thead tr {
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.simpleTable th {
+  padding: 0.6rem 0.85rem;
+  font-weight: 500;
+  font-size: 0.76rem;
+}
+
+.simpleTable td {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.simpleTable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.mutedCell {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.modalFooterBar {
+  padding: 0.75rem 1.35rem;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── Responsive Breakpoints (Desktop -> Tablet -> Mobile Wireframe) ── */
 @media (max-width: 1040px) {
   .portalGrid {
-    grid-template-columns: 340px minmax(0, 1fr);
-    gap: 1.15rem;
-  }
-  .kpiGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 316px minmax(0, 1fr);
+    gap: 1rem;
   }
 }
 
-@media (max-width: 880px) {
+@media (max-width: 860px) {
   .portalGrid {
     grid-template-columns: 1fr;
   }
-  .leftColumn {
-    position: static;
-  }
 }
 
-@media (max-width: 640px) {
-  .sideStatItem {
-    padding: 0.62rem 0.25rem;
+@media (max-width: 768px) {
+  .desktopHeadingBlock {
+    display: none;
   }
-  .sideStatLabel {
-    font-size: 0.66rem;
+
+  .mobileIdentityBlock {
+    display: block;
+    min-width: 0;
   }
-  .profileGrid {
-    grid-template-columns: 1fr;
+
+  .scanPrimaryBtn {
+    height: 46px;
+    font-size: 0.92rem;
   }
-  .historySection,
-  .profileCard {
-    padding: 1.1rem;
-  }
-  .kpiValue {
-    font-size: 1.25rem;
+
+  .historySection {
+    padding: 1rem;
   }
 }

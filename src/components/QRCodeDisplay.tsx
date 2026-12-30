@@ -16,9 +16,10 @@ interface QRCodeDisplayProps {
   className?: string;
   size?: number;
   clientKey?: string;
+  hideHeaderOnMobile?: boolean;
 }
 
-// Pure-JS SHA-256 fallback for non-HTTPS contexts (e.g., LAN HTTP or older WebViews) where crypto.subtle is unavailable
+// Pure-JS SHA-256 fallback for non-HTTPS contexts where crypto.subtle is unavailable
 function sha256Fallback(ascii: string): string {
   const rightRotate = (value: number, amount: number) =>
     (value >>> amount) | (value << (32 - amount));
@@ -53,8 +54,10 @@ function sha256Fallback(ascii: string): string {
     const w = words.slice(j, (j += 16));
     const oldHash = hash.slice(0);
     for (let i = 0; i < 64; i++) {
-      const w15 = w[i - 15], w2 = w[i - 2];
-      const a = hash[0], e = hash[4];
+      const w15 = w[i - 15],
+        w2 = w[i - 2];
+      const a = hash[0],
+        e = hash[4];
       const temp1 =
         hash[7] +
         (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
@@ -98,7 +101,10 @@ async function sha256Hex(data: string): Promise<string> {
   return sha256Fallback(data);
 }
 
-async function generateLocalToken(mssv: string, clientKey: string): Promise<{
+async function generateLocalToken(
+  mssv: string,
+  clientKey: string
+): Promise<{
   token: string;
   expiresIn: number;
 }> {
@@ -119,20 +125,19 @@ export default function QRCodeDisplay({
   studentId,
   studentClass,
   className = '',
-  size = 256,
+  size = 232,
   clientKey: initialClientKey,
+  hideHeaderOnMobile = false,
 }: QRCodeDisplayProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const displayName = studentName || name || studentId || value;
 
-  // States
   const [activated, setActivated] = useState(false);
   const [clientKey, setClientKey] = useState<string | null>(initialClientKey || null);
   const [currentToken, setCurrentToken] = useState<string>(value);
   const [expiresIn, setExpiresIn] = useState<number>(WINDOW_SECONDS);
   const [loading, setLoading] = useState(false);
 
-  // Fetch clientKey from API (one-time, when button pressed)
   const activateQR = useCallback(async () => {
     if (clientKey) {
       const { token, expiresIn: exp } = await generateLocalToken(value, clientKey);
@@ -153,14 +158,12 @@ export default function QRCodeDisplay({
       }
       setActivated(true);
     } catch {
-      // Fallback: show static QR
       setActivated(true);
     } finally {
       setLoading(false);
     }
   }, [clientKey, value]);
 
-  // Generate token client-side
   const refreshToken = useCallback(async () => {
     if (!clientKey) {
       setCurrentToken(value);
@@ -175,7 +178,6 @@ export default function QRCodeDisplay({
     }
   }, [value, clientKey]);
 
-  // Rotate cleanly based on wall-clock 30s window when activated
   useEffect(() => {
     if (!activated || !clientKey) return;
 
@@ -199,15 +201,24 @@ export default function QRCodeDisplay({
 
   return (
     <div className={`${styles.card} ${className}`}>
-      <div className={styles.header}>
+      <div className={`${styles.header} ${hideHeaderOnMobile ? styles.headerHideMobile : ''}`}>
         <h3 className={styles.name}>{displayName}</h3>
-        {studentClass && <p className={styles.classInfo}>{studentClass}</p>}
+        <div className={styles.metaRow}>
+          <span className={styles.mssv}>{studentId || value}</span>
+          {studentClass && (
+            <>
+              <span className={styles.metaDot} aria-hidden="true">
+                ·
+              </span>
+              <span className={styles.classInfo}>{studentClass}</span>
+            </>
+          )}
+        </div>
       </div>
 
       {!activated ? (
-        /* ═══ INACTIVE STATE: Blurred QR + Button ═══ */
-        <div style={{ position: 'relative' }}>
-          <div className={styles.qrContainer} style={{ filter: 'blur(12px)', opacity: 0.3, pointerEvents: 'none' }}>
+        <div className={styles.lockedWrap}>
+          <div className={`${styles.qrContainer} ${styles.qrBlurred}`} aria-hidden="true">
             <QRCodeSVG
               value={value}
               size={size}
@@ -218,30 +229,20 @@ export default function QRCodeDisplay({
               className={styles.qrCode}
             />
           </div>
-          <div style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.75rem',
-          }}>
+          <div className={styles.activateOverlay}>
             <button
+              type="button"
               onClick={activateQR}
               disabled={loading}
               className={styles.activateBtn}
             >
-              <QrCodeIcon size={18} color="#ffffff" />
-              {loading ? 'Đang tạo...' : 'Hiện mã QR điểm danh'}
+              <QrCodeIcon size={16} color="currentColor" />
+              <span>{loading ? 'Đang tạo mã...' : 'Hiện mã QR điểm danh'}</span>
             </button>
-            <span className={styles.activateHint}>
-              Mã động tự đổi mỗi 10 giây
-            </span>
+            <span className={styles.activateHint}>Mã bảo mật tự đổi mỗi 10 giây</span>
           </div>
         </div>
       ) : (
-        /* ═══ ACTIVE STATE: Dynamic QR ═══ */
         <>
           <div className={styles.qrContainer}>
             <QRCodeSVG
@@ -253,38 +254,41 @@ export default function QRCodeDisplay({
               fgColor="#000000"
               className={styles.qrCode}
             />
-            <div ref={canvasRef} style={{ display: 'none' }}>
-              <QRCodeCanvas value={currentToken} size={1024} level="M" bgColor="#ffffff" fgColor="#000000" />
+            <div ref={canvasRef} className={styles.hiddenCanvas} style={{ display: 'none' }} aria-hidden="true">
+              <QRCodeCanvas
+                value={currentToken}
+                size={1024}
+                level="M"
+                bgColor="#ffffff"
+                fgColor="#000000"
+              />
             </div>
           </div>
 
           {clientKey && (
-            <div style={{ width: '100%', maxWidth: 220, marginTop: '0.15rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4 }}>
+            <div className={styles.timerWrap}>
+              <div className={styles.timerHeader}>
                 <span>Mã động bảo mật</span>
-                <span style={{ fontVariantNumeric: 'tabular-nums', color: expiresIn <= 3 ? 'var(--status-red-text)' : 'var(--text-brand)', fontWeight: 700 }}>
+                <span
+                  className={`${styles.timerCount} ${
+                    expiresIn <= 3 ? styles.timerCountUrgent : ''
+                  }`}
+                >
                   Đổi sau {expiresIn}s
                 </span>
               </div>
-              <div style={{ width: '100%', height: 4, borderRadius: 999, background: 'var(--border-color)', overflow: 'hidden' }}>
+              <div className={styles.timerTrack}>
                 <div
-                  style={{
-                    width: `${progressPercent}%`,
-                    height: '100%',
-                    borderRadius: 999,
-                    background: expiresIn <= 3 ? '#ef4444' : '#2563eb',
-                    transition: 'width 0.9s linear',
-                  }}
+                  className={`${styles.timerFill} ${
+                    expiresIn <= 3 ? styles.timerFillUrgent : ''
+                  }`}
+                  style={{ width: `${progressPercent}%` }}
                 />
               </div>
             </div>
           )}
         </>
       )}
-
-      <div className={styles.footer}>
-        <span className={styles.mssv}>{studentId || value}</span>
-      </div>
     </div>
   );
 }

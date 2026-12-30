@@ -98,10 +98,10 @@
 }
 
 .unreadDot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--ptit-red, #c8102e);
   flex-shrink: 0;
   margin-top: 0.35rem;
 }
@@ -174,18 +174,19 @@
   position: absolute;
   top: -3px;
   right: -3px;
-  min-width: 17px;
-  height: 17px;
+  min-width: 16px;
+  height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #ef4444;
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
-  font-size: 0.65rem;
-  font-weight: 800;
+  font-size: 0.64rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #1e3a8a;
+  border: 1.5px solid var(--header-dot-border, #ffffff);
   line-height: 1;
 }
 

@@ -13,23 +13,24 @@
     align-items: stretch;
     justify-content: space-around;
     background: var(--bottom-nav-bg);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-top: 1px solid var(--border-color);
-    padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom));
-    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.12);
+    padding: 0.3rem 0.2rem calc(0.3rem + env(safe-area-inset-bottom));
+    box-shadow: none;
   }
 
   .navItem {
+    position: relative;
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.18rem;
-    padding: 0.3rem 0.2rem;
-    border-radius: 10px;
+    gap: 0.16rem;
+    padding: 0.3rem 0.15rem;
+    border-radius: 8px;
     color: var(--text-muted);
     text-decoration: none;
     transition: color 0.14s ease, background 0.14s ease;
@@ -41,7 +42,18 @@
   }
 
   .navItemActive {
-    color: var(--text-brand);
+    color: var(--ptit-red-text, #c8102e);
+  }
+
+  .navItemActive::before {
+    content: '';
+    position: absolute;
+    top: -0.3rem;
+    left: 28%;
+    right: 28%;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--ptit-red, #c8102e);
   }
 
   .navIcon {
@@ -56,28 +68,33 @@
     position: absolute;
     top: -4px;
     right: -8px;
-    min-width: 16px;
-    height: 16px;
+    min-width: 15px;
+    height: 15px;
     padding: 0 4px;
     border-radius: 999px;
-    background: #ef4444;
+    background: var(--ptit-red, #c8102e);
     color: #ffffff;
-    font-size: 0.62rem;
-    font-weight: 800;
+    font-size: 0.6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1.5px solid #ffffff;
+    border: 1.5px solid var(--bg-surface);
   }
 
   .navLabel {
-    font-size: 0.66rem;
-    font-weight: 700;
+    font-size: 0.65rem;
+    font-weight: 500;
     line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
+  }
+
+  .navItemActive .navLabel {
+    font-weight: 600;
   }
 }

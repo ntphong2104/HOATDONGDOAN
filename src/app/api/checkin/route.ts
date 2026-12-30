@@ -486,49 +486,48 @@ export async function POST(req: Request) {
     // ── Giới hạn số lượng chỉ áp dụng cho NGƯỜI THAM GIA vãng lai (không có đăng ký) ──
     // - Người đã đăng ký đã được giữ chỗ lúc đăng ký (cổng đăng ký đã chặn khi đủ).
     // - CTV / BTC có hạn mức riêng, không tính vào sức chứa của khán giả.
-    // - Chỉ đếm các lượt điểm danh của người tham gia (không đếm CTV/BTC).
+    // - Kiểm tra sức chứa nguyên tử ngay bên trong RPC `checkin_atomic` (pg_advisory_xact_lock).
     const capacityApplies =
       !isSuperAdmin && maxParticipants > 0 && resolvedCheckinRole === 'participant' && !regData;
-    if (capacityApplies) {
-      const { count: participantCheckins } = await supabase
-        .from('check_ins')
-        .select('*', { count: 'exact', head: true })
-        .eq('event_id', event_id)
-        .eq('participate_role', 'participant');
-      if ((participantCheckins || 0) >= maxParticipants) {
-        return NextResponse.json({
-          success: false, error: 'Capacity Full',
-          message: `🚫 Sự kiện đã ĐẦY (${participantCheckins}/${maxParticipants} người tham gia). Chỉ Admin Tổng mới có quyền bổ sung thêm.`,
-        }, { status: 400 });
-      }
-    }
-
     const verifiedCheckedBy = userEmail || 'Scanner';
+    const hasMultiSessions = Boolean(targetSessionId && sessions.length > 0);
 
-    // ── Try Atomic Check-in if session exists ──
-    if (targetSessionId && sessions.length > 0) {
-      const atomicResult = await checkinAtomic(supabase, {
-        event_id: event_id,
-        session_id: targetSessionId,
-        session_name: matchedSessionName,
-        mssv,
-        role: resolvedCheckinRole,
-        checked_by: verifiedCheckedBy,
-        max_participants: 0, // sức chứa đã được kiểm tra ở trên theo đúng vai trò
-      });
+    // ── Atomic Check-in via PostgreSQL RPC (both multi-session and single-session events) ──
+    const atomicResult = await checkinAtomic(supabase, {
+      event_id: event_id,
+      session_id: hasMultiSessions ? targetSessionId : '__single__',
+      session_name: matchedSessionName,
+      mssv,
+      role: resolvedCheckinRole,
+      checked_by: verifiedCheckedBy,
+      max_participants: capacityApplies ? maxParticipants : 0,
+    });
 
-      if (atomicResult.error === 'RPC_NOT_AVAILABLE') {
-        // Fallback: duplicate check
+    if (atomicResult.error === 'RPC_NOT_AVAILABLE') {
+      // Fallback when RPC is unavailable (e.g. unit-test mocks without supabase.rpc)
+      if (capacityApplies) {
+        const { count: participantCheckins } = await supabase
+          .from('check_ins')
+          .select('*', { count: 'exact', head: true })
+          .eq('event_id', event_id)
+          .eq('participate_role', 'participant');
+        if ((participantCheckins || 0) >= maxParticipants) {
+          return NextResponse.json({
+            success: false, error: 'Capacity Full',
+            message: `🚫 Sự kiện đã ĐẦY (${participantCheckins}/${maxParticipants} người tham gia). Chỉ Admin Tổng mới có quyền bổ sung thêm.`,
+          }, { status: 400 });
+        }
+      }
+
+      if (hasMultiSessions) {
         let hasCheckedInThisSession = false;
 
         const fallbackChecks = await Promise.all([
           Promise.resolve({ count: 0 }),
-          // Duplicate check
           Promise.resolve(
             supabase.from('session_checkins').select('id').eq('event_id', event_id)
               .eq('session_id', targetSessionId).eq('mssv', mssv).maybeSingle()
           ).catch(async () => {
-            // Table might not exist, fallback
             const all = await getSessionCheckIns(supabase, event_id);
             return { data: all.some(c => c.session_id === targetSessionId && c.mssv.toUpperCase() === mssv.toUpperCase()) ? { id: true } : null };
           }),
@@ -556,46 +555,51 @@ export async function POST(req: Request) {
             { onConflict: 'event_id,mssv' }
           );
         } catch {}
-      } else if (!atomicResult.success) {
-        const status = atomicResult.is_duplicate ? 409 : 400;
-        return NextResponse.json({
-          success: false, error: atomicResult.is_duplicate ? 'Conflict' : 'Capacity Full',
-          message: atomicResult.is_duplicate
-            ? `Sinh viên ${mssv} đã được điểm danh "${matchedSessionName}" trước đó rồi!`
-            : atomicResult.error || 'Lỗi điểm danh',
-          is_duplicate: atomicResult.is_duplicate || false,
-          session_name: matchedSessionName,
-        }, { status });
-      }
-    } else {
-      // Single-session event: standard insert (sức chứa đã được kiểm tra ở trên)
-      const { error: insertError } = await supabase
-        .from('check_ins')
-        .insert({
-          mssv, event_id, participate_role: resolvedCheckinRole,
-          checked_by: verifiedCheckedBy,
-        });
+      } else {
+        const { error: insertError } = await supabase
+          .from('check_ins')
+          .insert({
+            mssv, event_id, participate_role: resolvedCheckinRole,
+            checked_by: verifiedCheckedBy,
+          });
 
-      if (insertError) {
-        if (insertError.code === '23505') {
-          const { data: existing } = await supabase
-            .from('check_ins')
-            .select('created_at')
-            .eq('mssv', mssv)
-            .eq('event_id', event_id)
-            .maybeSingle();
+        if (insertError) {
+          if (insertError.code === '23505') {
+            const { data: existing } = await supabase
+              .from('check_ins')
+              .select('created_at')
+              .eq('mssv', mssv)
+              .eq('event_id', event_id)
+              .maybeSingle();
 
+            return NextResponse.json({
+              success: false, error: 'Conflict',
+              message: `Sinh viên ${mssv} đã được điểm danh trước đó!`,
+              checked_at: existing?.created_at,
+            }, { status: 409 });
+          }
           return NextResponse.json({
-            success: false, error: 'Conflict',
-            message: `Sinh viên ${mssv} đã được điểm danh trước đó!`,
-            checked_at: existing?.created_at,
-          }, { status: 409 });
+            success: false, error: 'Database Error',
+            message: `Lỗi ghi nhận điểm danh: ${insertError.message}`,
+          }, { status: 500 });
         }
-        return NextResponse.json({
-          success: false, error: 'Database Error',
-          message: `Lỗi ghi nhận điểm danh: ${insertError.message}`,
-        }, { status: 500 });
       }
+    } else if (!atomicResult.success) {
+      const status = atomicResult.is_duplicate ? 409 : 400;
+      return NextResponse.json({
+        success: false,
+        error: atomicResult.is_duplicate ? 'Conflict' : 'Capacity Full',
+        message: atomicResult.is_duplicate
+          ? hasMultiSessions
+            ? `Sinh viên ${mssv} đã được điểm danh "${matchedSessionName}" trước đó rồi!`
+            : `Sinh viên ${mssv} đã được điểm danh trước đó!`
+          : atomicResult.is_full
+            ? `🚫 Sự kiện đã ĐẦY (${atomicResult.current_count ?? maxParticipants}/${maxParticipants} người tham gia). Chỉ Admin Tổng mới có quyền bổ sung thêm.`
+            : atomicResult.error || 'Lỗi điểm danh',
+        is_duplicate: atomicResult.is_duplicate || false,
+        ...(atomicResult.checked_at ? { checked_at: atomicResult.checked_at } : {}),
+        ...(hasMultiSessions ? { session_name: matchedSessionName } : {}),
+      }, { status });
     }
 
     // Synchronize event_registrations attended status asynchronously if needed

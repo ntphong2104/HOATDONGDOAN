@@ -53,8 +53,8 @@
 }
 
 .toastInfo {
-  border: 1.5px solid var(--tint-blue-border);
-  border-left: 4px solid #2563eb;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--text-primary);
 }
 
 .iconBox {

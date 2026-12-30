@@ -120,27 +120,25 @@
 }
 
 .input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: var(--text-primary);
 }
 
 .button {
-  height: 42px;
-  padding: 0 1.25rem;
-  background: #2563eb;
+  height: 40px;
+  padding: 0 1.15rem;
+  background: var(--ptit-red, #c8102e);
   color: white;
-  border: none;
-  border-radius: 10px;
+  border: 1px solid var(--ptit-red, #c8102e);
+  border-radius: 8px;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: background 0.14s ease;
 }
 
 .button:hover {
-  background: #1d4ed8;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+  background: var(--ptit-red-hover, #a60d26);
 }
 
 .roleList {
@@ -222,9 +220,8 @@
 }
 
 .tabButtonActive {
-  background: #2563eb;
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+  background: var(--pill-active-bg);
+  color: var(--pill-active-fg);
 }
 
 .tabButtonInactive {

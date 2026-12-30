@@ -1006,21 +1006,22 @@ export default function LcdManagementSection({
             <div
               style={{
                 padding: '1.15rem 1.4rem',
-                background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
-                color: '#ffffff',
+                background: 'var(--bg-subtle)',
+                borderBottom: '1px solid var(--border-color)',
+                color: 'var(--text-primary)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
               }}
             >
               <div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#bfdbfe' }}>
-                  Minh chứng Điểm Rèn Luyện • {currentLcdShort}
+                <div style={{ fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)' }}>
+                  Minh chứng điểm rèn luyện • {currentLcdShort}
                 </div>
-                <h3 style={{ margin: '0.2rem 0 0', fontSize: '1.15rem', fontWeight: 800 }}>
+                <h3 style={{ margin: '0.2rem 0 0', fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {selectedStudent.full_name} ({selectedStudent.mssv})
                 </h3>
-                <div style={{ fontSize: '0.8rem', color: '#e0e7ff', marginTop: '0.15rem' }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
                   Chi đoàn: {selectedStudent.class_id} • {selectedStudent.email}
                 </div>
               </div>
@@ -1028,10 +1029,10 @@ export default function LcdManagementSection({
                 type="button"
                 onClick={() => setSelectedStudent(null)}
                 style={{
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  border: 'none',
-                  color: '#ffffff',
-                  borderRadius: '50%',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-color)',
+                  color: 'var(--text-secondary)',
+                  borderRadius: '8px',
                   width: 32,
                   height: 32,
                   cursor: 'pointer',

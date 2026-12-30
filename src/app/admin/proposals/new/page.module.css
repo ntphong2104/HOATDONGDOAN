@@ -244,8 +244,7 @@
 .selectField:focus {
   outline: none;
   background-color: var(--bg-surface);
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.12);
+  border-color: var(--text-primary);
 }
 
 .inputField::placeholder {
@@ -282,8 +281,7 @@ select.sessionField {
 
 .sessionField:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--text-primary);
 }
 
 .sessionFieldMissing {
@@ -303,9 +301,8 @@ select.sessionField {
 }
 
 .numberCard:focus-within {
-  border-color: #2563eb;
+  border-color: var(--text-primary);
   background: var(--bg-surface);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
 }
 
 .numberCardHeader {
@@ -356,7 +353,7 @@ select.sessionField {
 
 .numberInput:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: var(--text-primary);
 }
 
 /* Summary Banner */
@@ -424,13 +421,13 @@ select.sessionField {
 }
 
 .stepBadgeNum {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: #2563eb;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--btn-dark-bg);
   color: #ffffff;
-  font-weight: 800;
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: 0.85rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -507,27 +504,25 @@ select.sessionField {
 }
 
 .submitButton {
-  padding: 0.875rem 2rem;
-  background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+  padding: 0.78rem 1.75rem;
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
-  border: none;
-  border-radius: 12px;
-  font-size: 1rem;
-  font-weight: 800;
+  border: 1px solid var(--ptit-red, #c8102e);
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
-  transition: all 0.2s ease;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .submitButton:hover {
-  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.4);
+  background: var(--ptit-red-hover, #a60d26);
+  border-color: var(--ptit-red-hover, #a60d26);
 }
 
 .submitButton:disabled {
-  background: #94a3b8;
+  background: var(--bg-muted);
+  border-color: var(--border-color);
+  color: var(--text-muted);
   cursor: not-allowed;
-  box-shadow: none;
-  transform: none;
 }

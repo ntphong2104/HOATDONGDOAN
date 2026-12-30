@@ -458,7 +458,7 @@ export default function ScannerPage() {
               }}
               className={`${styles.modeButton} ${scanMode === 'camera' ? styles.modeButtonActive : ''}`}
             >
-              <ScanCameraIcon size={18} color={scanMode === 'camera' ? '#2563eb' : '#64748b'} />
+              <ScanCameraIcon size={18} color="currentColor" />
               Quét Camera
             </button>
             <button
@@ -470,7 +470,7 @@ export default function ScannerPage() {
               }}
               className={`${styles.modeButton} ${scanMode === 'external' ? styles.modeButtonActive : ''}`}
             >
-              <QrCodeIcon size={18} color={scanMode === 'external' ? '#2563eb' : '#64748b'} />
+              <QrCodeIcon size={18} color="currentColor" />
               <span>Máy Quét Ngoài</span>
             </button>
           </div>

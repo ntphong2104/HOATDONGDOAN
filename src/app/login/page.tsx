@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useGoogleOneTap } from '@/hooks/useGoogleOneTap';
@@ -8,155 +8,11 @@ import { sanitizeRedirectPath } from '@/lib/security/redirect';
 import {
   YouthUnionIcon,
   ShieldCheckIcon,
-  GoogleIcon,
 } from '@/components/icons';
 import DualLogos from '@/components/DualLogos';
 import ThemeToggleButton from '@/components/ThemeToggleButton';
+import AppleShowcase from './AppleShowcase';
 import styles from './login.module.css';
-
-/* ── Particle Network Canvas ── */
-function ParticleCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mouseRef = useRef({ x: -1000, y: -1000 });
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animationId: number;
-    let particles: { x: number; y: number; vx: number; vy: number; r: number; color: string; opacity: number }[] = [];
-
-    const colors = ['#6366f1', '#8b5cf6', '#3b82f6', '#06b6d4', '#a78bfa'];
-    const CONNECT_DIST = 160;
-    const MOUSE_DIST = 200;
-
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-
-    const createParticles = () => {
-      const count = Math.min(Math.floor((canvas.width * canvas.height) / 12000), 100);
-      particles = Array.from({ length: count }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.6,
-        vy: (Math.random() - 0.5) * 0.6,
-        r: Math.random() * 2.5 + 1.5,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        opacity: Math.random() * 0.4 + 0.5,
-      }));
-    };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      mouseRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    };
-
-    const handleMouseLeave = () => {
-      mouseRef.current = { x: -1000, y: -1000 };
-    };
-
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const mx = mouseRef.current.x;
-      const my = mouseRef.current.y;
-
-      // Draw connections between particles
-      for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const dx = particles[i].x - particles[j].x;
-          const dy = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < CONNECT_DIST) {
-            const alpha = 0.25 * (1 - dist / CONNECT_DIST);
-            ctx.beginPath();
-            ctx.strokeStyle = `rgba(99, 102, 241, ${alpha})`;
-            ctx.lineWidth = 1;
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.stroke();
-          }
-        }
-      }
-
-      // Draw mouse connections - connect to nearby particles
-      for (const p of particles) {
-        const dx = p.x - mx;
-        const dy = p.y - my;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < MOUSE_DIST) {
-          const alpha = 0.4 * (1 - dist / MOUSE_DIST);
-          ctx.beginPath();
-          ctx.strokeStyle = `rgba(59, 130, 246, ${alpha})`;
-          ctx.lineWidth = 1.5;
-          ctx.moveTo(mx, my);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
-
-          // Slightly push particles away from mouse for interactive feel
-          p.vx += dx * 0.00015;
-          p.vy += dy * 0.00015;
-        }
-      }
-
-      // Draw mouse dot
-      if (mx > 0 && my > 0) {
-        ctx.beginPath();
-        ctx.arc(mx, my, 3, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(59, 130, 246, 0.5)';
-        ctx.fill();
-      }
-
-      // Draw & move particles
-      for (const p of particles) {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = p.opacity;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-
-        p.x += p.vx;
-        p.y += p.vy;
-
-        // Dampen velocity
-        p.vx *= 0.999;
-        p.vy *= 0.999;
-
-        // Bounce off edges
-        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-
-        // Keep in bounds
-        p.x = Math.max(0, Math.min(canvas.width, p.x));
-        p.y = Math.max(0, Math.min(canvas.height, p.y));
-      }
-
-      animationId = requestAnimationFrame(draw);
-    };
-
-    resize();
-    createParticles();
-    draw();
-
-    const onResize = () => { resize(); createParticles(); };
-    window.addEventListener('resize', onResize);
-    canvas.addEventListener('mousemove', handleMouseMove);
-    canvas.addEventListener('mouseleave', handleMouseLeave);
-
-    return () => {
-      cancelAnimationFrame(animationId);
-      window.removeEventListener('resize', onResize);
-      canvas.removeEventListener('mousemove', handleMouseMove);
-      canvas.removeEventListener('mouseleave', handleMouseLeave);
-    };
-  }, []);
-
-  return <canvas ref={canvasRef} className={styles.particleCanvas} aria-hidden="true" />;
-}
 
 function LoginContent() {
   const [loading, setLoading] = useState(false);
@@ -178,7 +34,6 @@ function LoginContent() {
   useEffect(() => {
     let active = true;
 
-    // Auto-redirect if already authenticated
     const checkAlreadyLoggedIn = async () => {
       try {
         const res = await fetch('/api/me');
@@ -219,9 +74,10 @@ function LoginContent() {
   const handleLogin = async () => {
     setLoading(true);
     const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-    const secureOrigin = currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')
-      ? currentOrigin
-      : currentOrigin.replace(/^http:\/\//, 'https://');
+    const secureOrigin =
+      currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')
+        ? currentOrigin
+        : currentOrigin.replace(/^http:\/\//, 'https://');
 
     const safeRedirectParam = sanitizeRedirectPath(redirectParam, '');
     const callbackUrl = safeRedirectParam
@@ -243,27 +99,29 @@ function LoginContent() {
   let modalInfo: { title: string; message: string; type: 'warning' | 'error' } | null = null;
   if (oneTapError) {
     modalInfo = {
-      title: 'Thông Báo Đăng Nhập',
+      title: 'Thông báo đăng nhập',
       message: oneTapError,
       type: 'warning',
     };
   } else if (!errorParamDismissed) {
     if (errorParam === 'invalid_domain') {
       modalInfo = {
-        title: 'Yêu Cầu Email Học Viện',
-        message: 'Vui lòng sử dụng tài khoản Email Học Viện (@ptithcm.edu.vn hoặc @student.ptithcm.edu.vn) để đăng nhập vào hệ thống.',
+        title: 'Yêu cầu email Học viện',
+        message:
+          'Vui lòng sử dụng tài khoản email Học viện (@student.ptithcm.edu.vn hoặc @ptithcm.edu.vn) để đăng nhập.',
         type: 'warning',
       };
     } else if (errorParam === 'not_registered') {
       modalInfo = {
-        title: 'Tài Khoản Chưa Được Đăng Ký',
-        message: 'Tài khoản Email của bạn chưa có trong danh sách sinh viên / ban ngành. Vui lòng liên hệ Ban Quản Trị để được cấp quyền.',
+        title: 'Tài khoản chưa được đăng ký',
+        message:
+          'Email của bạn chưa có trong danh sách sinh viên hoặc đơn vị. Vui lòng liên hệ Văn phòng Đoàn để được cấp quyền.',
         type: 'error',
       };
     } else if (errorParam === 'auth_failed') {
       modalInfo = {
-        title: 'Đăng Nhập Thất Bại',
-        message: 'Không thể xác thực tài khoản Google. Vui lòng thử lại hoặc chọn tài khoản khác.',
+        title: 'Đăng nhập không thành công',
+        message: 'Không thể xác thực tài khoản Google. Vui lòng thử lại hoặc chọn đúng email Học viện.',
         type: 'error',
       };
     }
@@ -278,90 +136,109 @@ function LoginContent() {
   };
 
   return (
-    <div className={styles.container}>
-      <ThemeToggleButton variant="floating" />
-      {/* Particle Network Background */}
-      <ParticleCanvas />
+    <div className={styles.loginShell}>
+      {/* Top Institutional Bar over Photo Stage */}
+      <header className={styles.topBar}>
+        <div className={styles.topBarInner}>
+          <div className={styles.brandGroup}>
+            <DualLogos size="sm" hideTitles />
+            <div className={styles.brandText}>
+              <span className={styles.brandTitle}>HOẠT ĐỘNG ĐOÀN</span>
+              <span className={styles.brandSubtitle}>
+                Học Viện Công Nghệ Bưu Chính Viễn Thông - Phân Hiệu TP.HCM
+              </span>
+            </div>
+          </div>
 
-      {/* POPUP MODAL THÔNG BÁO */}
+          <div className={styles.topBarActions}>
+            <ThemeToggleButton />
+          </div>
+        </div>
+      </header>
+
+      {/* Main Split / Fullscreen Stage */}
+      <main className={styles.stageLayout}>
+        <AppleShowcase />
+
+        {/* Focused Sign-In Panel (Floating Bottom-Right on Desktop, Grounded Sheet on Mobile) */}
+        <section className={styles.authSheet} aria-label="Đăng nhập hệ thống">
+          <div className={styles.authBody}>
+            <div className={styles.authHeader}>
+              <span className={styles.authEyebrow}>Cổng thông tin Đoàn viên · PTIT TP.HCM</span>
+              <h1 className={styles.authHeading}>Đăng nhập</h1>
+              <p className={styles.authDesc}>
+                Điểm danh QR động, đăng ký hoạt động và theo dõi minh chứng rèn luyện.
+              </p>
+            </div>
+
+            <button
+              className={styles.googlePrimaryBtn}
+              onClick={handleLogin}
+              disabled={loading}
+              type="button"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+                className={styles.googleMonoIcon}
+              >
+                <path d="M21.35 11.1H12v2.92h5.37c-.24 1.38-1.02 2.55-2.19 3.33l.02.13 3.18 2.46.22.02c2.03-1.87 3.2-4.63 3.2-7.88 0-.34-.03-.67-.08-.98h-.37ZM12 21c2.75 0 5.07-.91 6.76-2.47l-3.22-2.5c-.88.6-2.02.98-3.54.98-2.7 0-4.99-1.82-5.81-4.27l-.12.01-3.3 2.56-.04.12C4.41 18.77 7.93 21 12 21ZM6.19 12.74A6.14 6.14 0 0 1 5.86 12c0-.26.03-.51.07-.75l-.01-.15-3.34-2.6-.11.05A9.97 9.97 0 0 0 1.4 12c0 1.62.39 3.15 1.07 4.5l3.72-2.89v-.87ZM12 6.98c1.56 0 2.95.54 4.05 1.59l2.96-2.96C17.06 3.8 14.75 3 12 3 7.93 3 4.41 5.23 2.73 8.55l3.4 2.7C6.96 8.8 9.28 6.98 12 6.98Z" />
+              </svg>
+              <span>{loading ? 'Đang chuyển đến Google...' : 'Tiếp tục với Google'}</span>
+            </button>
+
+            <p className={styles.domainHint}>
+              Email Học viện @student.ptithcm.edu.vn hoặc @ptithcm.edu.vn
+            </p>
+          </div>
+        </section>
+      </main>
+
+      {/* Auth Feedback Modal */}
       {modalInfo && (
         <div className={styles.modalOverlay} onClick={closeModal}>
-          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+          <div
+            className={styles.modalContent}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="login-error-title"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div
-              className={styles.modalIconBox}
-              style={{
-                background: modalInfo.type === 'warning' ? 'var(--tint-amber-strong)' : 'var(--tint-red-strong)',
-                color: modalInfo.type === 'warning' ? 'var(--status-amber-text)' : 'var(--status-red-text)',
-              }}
+              className={`${styles.modalIconBox} ${
+                modalInfo.type === 'warning' ? styles.modalIconWarning : styles.modalIconError
+              }`}
             >
               {modalInfo.type === 'warning' ? (
-                <YouthUnionIcon size={28} color="var(--status-amber-text)" />
+                <YouthUnionIcon size={24} color="currentColor" />
               ) : (
-                <ShieldCheckIcon size={28} color="var(--status-red-text)" />
+                <ShieldCheckIcon size={24} color="currentColor" />
               )}
             </div>
-            <h3 className={styles.modalTitle}>{modalInfo.title}</h3>
+            <h2 id="login-error-title" className={styles.modalTitle}>
+              {modalInfo.title}
+            </h2>
             <p className={styles.modalMessage}>{modalInfo.message}</p>
             <button
               type="button"
               className={styles.modalConfirmBtn}
               onClick={closeModal}
-              style={{
-                background: modalInfo.type === 'warning' ? '#d97706' : '#2563eb',
-              }}
             >
-              Đã hiểu & Thử lại
+              Đã hiểu và thử lại
             </button>
           </div>
         </div>
       )}
-
-      <div className={styles.card}>
-        <div className={styles.logoArea}>
-          <DualLogos size="lg" />
-        </div>
-        <h1 className={styles.title}>HOẠT ĐỘNG ĐOÀN</h1>
-        <p className={styles.subtitle}>
-          Học Viện Công Nghệ Bưu Chính Viễn Thông Cơ Sở Tại TP. Hồ Chí Minh
-        </p>
-
-        {/* Official Google Sign-In */}
-        <div>
-          <button
-            className={styles.googleSignInBtn}
-            onClick={handleLogin}
-            disabled={loading}
-            type="button"
-          >
-            <GoogleIcon size={20} />
-            <span>{loading ? 'Đang chuyển hướng Google...' : 'Đăng nhập với Google Email Học Viện'}</span>
-          </button>
-        </div>
-
-
-
-        {/* Thông tin liên hệ hỗ trợ */}
-        <div className={styles.helpBox}>
-          <span>Mọi thắc mắc hoặc cần cấp quyền, vui lòng liên hệ <strong>BCH Đoàn Thanh niên</strong></span>
-          <div className={styles.helpLinks}>
-            <a href="https://www.facebook.com/doanthanhnien.ptithcm" target="_blank" rel="noopener noreferrer" className={styles.helpLink}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-              <span>Đoàn TN PTIT HCM</span>
-            </a>
-            <a href="mailto:doanthanhnien@ptithcm.edu.vn" className={styles.helpLink}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-              <span>doanthanhnien@ptithcm.edu.vn</span>
-            </a>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className={styles.container}>Đang tải...</div>}>
+    <Suspense fallback={<div className={styles.loadingFallback}>Đang tải...</div>}>
       <LoginContent />
     </Suspense>
   );

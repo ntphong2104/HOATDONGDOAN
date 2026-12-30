@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/supabase/auth-helper';
 import { extractMSSV } from '@/lib/utils/extract-mssv';
-import { getRegistrationExtras, getEventMeta, getSessionCheckIns } from '@/lib/constants/event-meta-store';
+import { getEventMetaBatch, type RegistrationExtra } from '@/lib/constants/event-meta-store';
 import { sanitizePostgrestValue } from '@/lib/security/sanitizer';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +30,10 @@ export async function GET() {
         mssv,
         role_type,
         attended,
+        department_name,
+        review_status,
+        session_id,
+        session_name,
         created_at,
         events (
           event_id,
@@ -54,16 +58,26 @@ export async function GET() {
       return NextResponse.json({ success: true, data: [] });
     }
 
-    // Batch fetch: Get unique event_ids, then fetch ALL data in parallel (not per-registration)
-    const uniqueEventIds = [...new Set(regs.map((r: any) => r.event_id))];
+    // Batch fetch ONLY this student's own rows by indexed (mssv, event_id) instead of scanning all attendees of each event
+    const uniqueEventIds = [...new Set(regs.map((r: any) => r.event_id).filter(Boolean))];
 
-    const [allExtrasArr, allMetaArr, allSessionCheckinsArr, { data: allCheckIns }] = await Promise.all([
-      // Batch fetch registration extras for all events
-      Promise.all(uniqueEventIds.map(eid => getRegistrationExtras(supabase, eid).then(d => [eid, d] as const))),
-      // Batch fetch event meta for all events
-      Promise.all(uniqueEventIds.map(eid => getEventMeta(supabase, eid).then(d => [eid, d] as const))),
-      // Batch fetch session checkins for all events
-      Promise.all(uniqueEventIds.map(eid => getSessionCheckIns(supabase, eid).then(d => [eid, d] as const))),
+    const [metaMapObj, myExtrasRes, mySessionCheckinsRes, { data: allCheckIns }] = await Promise.all([
+      getEventMetaBatch(supabase, uniqueEventIds),
+      Promise.resolve(
+        supabase
+          .from('event_registration_extras')
+          .select('event_id, mssv, department_name, review_status, session_id, session_name')
+          .eq('mssv', rawMssv)
+          .in('event_id', uniqueEventIds)
+      ).catch(() => ({ data: null })),
+      Promise.resolve(
+        supabase
+          .from('session_checkins')
+          .select('event_id, session_id, session_name, mssv, checked_at')
+          .ilike('mssv', safeMssv)
+          .in('event_id', uniqueEventIds)
+          .order('checked_at', { ascending: true })
+      ).catch(() => ({ data: null })),
       // Single query: get ALL check_ins for this student across all events (uses B-tree index idx_checkins_mssv)
       supabase
         .from('check_ins')
@@ -72,10 +86,24 @@ export async function GET() {
         .eq('mssv', rawMssv),
     ]);
 
-    // Build lookup maps
-    const extrasMap = new Map(allExtrasArr);
-    const metaMap = new Map(allMetaArr);
-    const sessionCheckinsMap = new Map(allSessionCheckinsArr);
+    // Build lookup maps scoped strictly to this student
+    const extrasByEvent = new Map<string, Partial<RegistrationExtra>>();
+    for (const ex of (myExtrasRes?.data || [])) {
+      if (ex?.event_id) {
+        extrasByEvent.set(ex.event_id, ex);
+      }
+    }
+
+    const sessionCheckinsMap = new Map<string, any[]>();
+    for (const sc of (mySessionCheckinsRes?.data || [])) {
+      if (!sc?.event_id) continue;
+      const list = sessionCheckinsMap.get(sc.event_id) || [];
+      if (!list.some((x) => String(x.session_id) === String(sc.session_id))) {
+        list.push(sc);
+      }
+      sessionCheckinsMap.set(sc.event_id, list);
+    }
+
     const checkInsMap = new Map<string, any[]>();
     for (const ci of (allCheckIns || [])) {
       const list = checkInsMap.get(ci.event_id) || [];
@@ -86,13 +114,11 @@ export async function GET() {
     // Now enrich each registration using the pre-fetched maps (NO more DB queries)
     const enrichedList = (regs as any[]).map((r) => {
       const ev = r.events || {};
-      const regExtras = extrasMap.get(r.event_id) || {};
-      const singleMeta = metaMap.get(r.event_id) || {} as any;
-      const sessionCheckins = sessionCheckinsMap.get(r.event_id) || [];
+      const singleMeta = metaMapObj[r.event_id] || ({} as any);
+      const mySessions = sessionCheckinsMap.get(r.event_id) || [];
       const checkInRecords = checkInsMap.get(r.event_id) || [];
+      const extra = extrasByEvent.get(r.event_id) || {};
 
-      const extra = regExtras[(r.mssv || '').toUpperCase()] || {};
-      const mySessions = sessionCheckins.filter((s: any) => s.mssv.toUpperCase() === (r.mssv || '').toUpperCase());
       const totalSessions = (singleMeta.sessions && singleMeta.sessions.length > 0) ? singleMeta.sessions.length : 1;
 
       let mySessionCount = mySessions.length;
@@ -140,8 +166,8 @@ export async function GET() {
         semester: ev.semester && ev.semester !== 'Chưa xếp kỳ' ? ev.semester : null,
         status: ev.status || 'active',
         role_type: r.role_type || 'participant',
-        department_name: extra.department_name || null,
-        review_status: extra.review_status || (r.role_type === 'volunteer' ? 'pending' : 'accepted'),
+        department_name: extra.department_name || r.department_name || null,
+        review_status: extra.review_status || r.review_status || (r.role_type === 'volunteer' ? 'pending' : 'accepted'),
         attended: isEffectivelyAttended,
         registered_at: r.created_at,
         session_count: mySessionCount,

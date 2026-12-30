@@ -7,202 +7,21 @@
 
 .main {
   flex: 1;
-  padding: 1.25rem 1.5rem 3rem 1.5rem;
-  max-width: var(--page-max-standard, 1360px);
+  padding: 1.25rem 1.5rem 2.75rem 1.5rem;
+  max-width: var(--page-max-standard, 1320px);
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
 }
 
-.roleLinks {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 2rem;
-}
-
-.adminLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-  padding: 0.875rem 1.25rem;
-  border-radius: 12px;
-  text-align: center;
-  font-weight: 700;
-  font-size: 0.95rem;
-  text-decoration: none;
-  transition: all 0.2s ease;
-  box-shadow: var(--card-shadow);
-}
-
-.superAdminLink {
-  background: var(--tint-red-bg);
-  color: var(--status-red-text);
-  border: 1px solid var(--tint-red-border);
-}
-
-.superAdminLink:hover {
-  background: var(--tint-red-strong);
-  border-color: #f87171;
-  box-shadow: 0 4px 10px rgba(220, 38, 38, 0.15);
-  transform: translateY(-1px);
-}
-
-.eventAdminLink {
-  background: var(--tint-blue-bg);
-  color: var(--text-brand);
-  border: 1px solid var(--tint-blue-border);
-}
-
-.eventAdminLink:hover {
-  background: var(--tint-blue-strong);
-  border-color: #60a5fa;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.15);
-  transform: translateY(-1px);
-}
-
-.scannerLink {
-  background: var(--tint-green-bg);
-  color: var(--status-green-text);
-  border: 1px solid var(--tint-green-border);
-}
-
-.scannerLink:hover {
-  background: var(--tint-green-strong);
-  border-color: #4ade80;
-  box-shadow: 0 4px 10px rgba(22, 163, 74, 0.15);
-  transform: translateY(-1px);
-}
-
-.qrSection {
-  margin-bottom: 2.25rem;
-  display: flex;
-  justify-content: center;
-}
-
-.historySection {
-  background: var(--bg-surface);
-  border-radius: 16px;
-  padding: 1.75rem;
-  box-shadow: var(--card-shadow);
-  border: 1px solid var(--border-color);
-}
-
-.historyHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.25rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.historyTitle {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.emptyHistory {
-  color: var(--text-subtle);
-  text-align: center;
-  padding: 3rem 1rem;
-  font-size: 0.95rem;
-}
-
-.historyList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.historyItem {
-  padding: 1.125rem;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  transition: all 0.15s ease;
-}
-
-.historyItem:hover {
-  background: var(--bg-surface);
-  border-color: var(--border-strong);
-  box-shadow: var(--card-shadow);
-}
-
-.historyMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.eventName {
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--text-primary);
-}
-
-.semester {
-  font-size: 0.825rem;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.historyDetails {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 0.35rem;
-  padding-top: 0.625rem;
-  border-top: 1px dashed var(--border-color);
-}
-
-.time {
-  font-size: 0.825rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .main {
-    padding: 1.5rem 1rem 3.5rem 1rem;
-  }
-  .historySection {
-    padding: 1.5rem 1.25rem;
+    padding: 0.95rem 1rem 3.5rem 1rem;
   }
 }
 
 @media (max-width: 480px) {
   .main {
-    padding: 1.25rem 0.875rem 3.5rem 0.875rem;
-  }
-  .historySection {
-    padding: 1.25rem 1rem;
-    border-radius: 14px;
-  }
-  .adminLink {
-    padding: 0.75rem 1rem;
-    font-size: 0.9rem;
-  }
-}
-
-@media (max-width: 380px) {
-  .historyDetails {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.35rem;
+    padding: 0.85rem 0.85rem 3.5rem 0.85rem;
   }
 }

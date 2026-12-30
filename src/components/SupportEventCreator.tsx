@@ -589,10 +589,10 @@ export default function SupportEventCreator({
                         gap: 4,
                         padding: '0.35rem 0.7rem',
                         borderRadius: 8,
-                        border: '1px dashed #2563eb',
-                        background: 'var(--tint-blue-bg)',
-                        color: 'var(--text-brand)',
-                        fontWeight: 700,
+                        border: '1px dashed var(--border-strong)',
+                        background: 'var(--bg-subtle)',
+                        color: 'var(--text-primary)',
+                        fontWeight: 600,
                         fontSize: '0.78rem',
                         cursor: 'pointer',
                       }}
@@ -633,18 +633,17 @@ export default function SupportEventCreator({
               alignItems: 'center',
               gap: '0.45rem',
               padding: '0.6rem 1.25rem',
-              borderRadius: 10,
+              borderRadius: 8,
               border: 'none',
-              background: submitting ? '#86efac' : 'linear-gradient(135deg, #15803d 0%, #16a34a 100%)',
+              background: submitting ? 'var(--bg-muted)' : 'var(--ptit-red, #c8102e)',
               color: '#ffffff',
-              fontWeight: 800,
+              fontWeight: 600,
               fontSize: '0.86rem',
               cursor: submitting ? 'not-allowed' : 'pointer',
-              boxShadow: '0 2px 8px rgba(22, 163, 74, 0.25)',
             }}
           >
             <PlusIcon size={16} />
-            <span>{submitting ? 'Đang tạo & mở sự kiện...' : 'Tạo & Mở Sự Kiện Hỗ Trợ Ngay'}</span>
+            <span>{submitting ? 'Đang tạo & mở sự kiện...' : 'Tạo & mở sự kiện hỗ trợ'}</span>
           </button>
         </div>
       </form>

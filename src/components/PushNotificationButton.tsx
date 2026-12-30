@@ -372,20 +372,20 @@ export default function PushNotificationButton() {
         aria-label="Cài đặt thông báo đẩy"
         style={{
           position: 'relative',
-          width: 36,
-          height: 36,
-          borderRadius: 9,
-          border: '1px solid var(--header-ctrl-border, rgba(255, 255, 255, 0.18))',
-          background: 'var(--header-ctrl-bg, rgba(255, 255, 255, 0.12))',
-          color: '#ffffff',
+          width: 34,
+          height: 34,
+          borderRadius: 8,
+          border: '1px solid var(--header-ctrl-border)',
+          background: 'var(--header-ctrl-bg)',
+          color: 'var(--header-ctrl-fg, var(--header-fg, #3f3f46))',
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
           cursor: 'pointer',
-          transition: 'background 0.15s ease, border-color 0.15s ease',
+          transition: 'background 0.14s ease, border-color 0.14s ease, color 0.14s ease',
         }}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
@@ -509,9 +509,9 @@ export default function PushNotificationButton() {
                   padding: '0.48rem 0.75rem',
                   borderRadius: 8,
                   border: 'none',
-                  background: '#1d4ed8',
+                  background: 'var(--ptit-red, #c8102e)',
                   color: '#ffffff',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   fontSize: '0.78rem',
                   cursor: busy ? 'not-allowed' : 'pointer',
                 }}

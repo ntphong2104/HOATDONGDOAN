@@ -219,25 +219,22 @@ export default function StudentEventsDiscoverPage() {
         {/* ── Personalized Student & LCĐ Banner ── */}
         <section className={styles.heroBanner}>
           <div className={styles.heroLeft}>
-            <span className={styles.heroEyebrow}>Cổng Khám Phá & Đăng Ký Sự Kiện PTIT HCM</span>
+            <span className={styles.heroEyebrow}>Hoạt động Đoàn · PTIT TP.HCM</span>
             <h1 className={styles.heroTitle}>Sự kiện</h1>
             <p className={styles.heroSubtitle}>
-              Hệ thống tự động phân loại các chương trình toàn Học viện và chương trình theo Liên Chi Đoàn để đăng ký nhanh chóng, đúng đối tượng.
+              Danh sách hoạt động đang mở đăng ký tham gia và tuyển cộng tác viên theo Khóa và Liên Chi Đoàn.
             </p>
             {profile && (
               <div className={styles.profilePills}>
                 {profile.lcd ? (
-                  <span
-                    className={styles.lcdHeroPill}
-                    style={{ color: profile.lcd.color }}
-                  >
-                    <BuildingIcon size={14} color={profile.lcd.color} />
+                  <span className={styles.lcdHeroPill}>
+                    <BuildingIcon size={13} color="currentColor" />
                     <span>{profile.lcd.name}</span>
                   </span>
                 ) : (
                   <span className={styles.profilePill}>
-                    <BuildingIcon size={14} />
-                    <span>Chưa xác định LCĐ (Cập nhật Mã lớp ở Trang cá nhân)</span>
+                    <BuildingIcon size={13} />
+                    <span>Chưa xác định LCĐ</span>
                   </span>
                 )}
                 <span className={styles.profilePill}>
@@ -252,7 +249,7 @@ export default function StudentEventsDiscoverPage() {
                 )}
                 <span className={styles.profilePill}>
                   <UserIcon size={13} />
-                  <span>MSSV: {profile.mssv}</span>
+                  <span>{profile.mssv}</span>
                 </span>
               </div>
             )}
@@ -262,35 +259,20 @@ export default function StudentEventsDiscoverPage() {
             <div className={styles.heroStatsRow}>
               <div className={styles.heroStatBox}>
                 <div className={styles.heroStatNum}>{counts.openNow}</div>
-                <div className={styles.heroStatLabel}>Đang mở ĐK</div>
+                <div className={styles.heroStatLabel}>Đang mở</div>
               </div>
               <div className={styles.heroStatBox}>
                 <div className={styles.heroStatNum}>{counts.myLcd}</div>
-                <div className={styles.heroStatLabel}>Của LCĐ bạn</div>
+                <div className={styles.heroStatLabel}>Của LCĐ</div>
               </div>
               <div className={styles.heroStatBox}>
                 <div className={styles.heroStatNum}>{counts.registered}</div>
-                <div className={styles.heroStatLabel}>Bạn đã ĐK</div>
+                <div className={styles.heroStatLabel}>Đã đăng ký</div>
               </div>
             </div>
-            <Link
-              href="/?view=student"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                padding: '0.45rem 0.85rem',
-                borderRadius: '9px',
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-strong)',
-                color: 'var(--text-primary)',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                textDecoration: 'none',
-              }}
-            >
-              <QrCodeIcon size={15} color="var(--text-brand)" />
-              <span>Mở Thẻ QR Cá Nhân</span>
+            <Link href="/?view=student" className={styles.openQrLink}>
+              <QrCodeIcon size={14} color="currentColor" />
+              <span>Thẻ sinh viên</span>
             </Link>
           </div>
         </section>
@@ -444,15 +426,14 @@ export default function StudentEventsDiscoverPage() {
             {activeTab !== 'all' && (
               <button
                 type="button"
-                className={styles.tabBtnActive}
-                style={{ border: 'none', padding: '0.6rem 1.2rem', borderRadius: '10px', cursor: 'pointer', fontWeight: 700 }}
+                className={styles.emptyActionBtn}
                 onClick={() => {
                   setActiveTab('all');
                   setSearchQuery('');
                   setSelectedLcdFilter('ALL');
                 }}
               >
-                Xem Tất Cả Sự Kiện
+                Xem tất cả sự kiện
               </button>
             )}
           </div>
@@ -482,19 +463,19 @@ export default function StudentEventsDiscoverPage() {
                   <div className={styles.badgesRow}>
                     {ev.allowed_lcds.length > 0 ? (
                       <span className={`${styles.badge} ${styles.badgeLcd}`}>
-                        <BuildingIcon size={12} color="var(--status-purple-text)" />
+                        <BuildingIcon size={12} color="currentColor" />
                         <span>{ev.allowed_lcds_label}</span>
                       </span>
                     ) : (
                       <span className={`${styles.badge} ${styles.badgeAll}`}>
-                        <YouthUnionIcon size={12} color="var(--text-brand)" />
+                        <YouthUnionIcon size={12} color="currentColor" />
                         <span>Toàn Học viện</span>
                       </span>
                     )}
 
                     {ev.allowed_cohorts.length > 0 && (
                       <span className={`${styles.badge} ${styles.badgeCohort}`}>
-                        <BadgeMedalIcon size={12} color="#0e7490" />
+                        <BadgeMedalIcon size={12} color="currentColor" />
                         <span>Khóa {ev.allowed_cohorts.join(', ')}</span>
                       </span>
                     )}
@@ -547,7 +528,7 @@ export default function StudentEventsDiscoverPage() {
                       return (
                         <>
                           <div className={styles.metaItem}>
-                            <CalendarIcon size={14} color="var(--text-brand)" />
+                            <CalendarIcon size={14} color="var(--text-muted)" />
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                               {isMultiDay ? (
                                 <>
@@ -614,14 +595,14 @@ export default function StudentEventsDiscoverPage() {
                       );
                     })()}
                     <div className={styles.metaItem}>
-                      <ClockIcon size={14} color="var(--text-brand)" />
+                      <ClockIcon size={14} color="var(--text-muted)" />
                       <span>
                         {ev.start_time?.slice(0, 5) || '07:30'} – {ev.end_time?.slice(0, 5) || '11:30'}
                       </span>
                     </div>
                     {ev.room_name && (
                       <div className={styles.metaItem}>
-                        <MapPinIcon size={14} color="var(--text-brand)" />
+                        <MapPinIcon size={14} color="var(--text-muted)" />
                         <span>{ev.room_name}</span>
                       </div>
                     )}
@@ -682,7 +663,7 @@ export default function StudentEventsDiscoverPage() {
                             href={`/events/${ev.event_id}/register`}
                             className={styles.primaryBtn}
                           >
-                            <span>Đăng ký tham gia ➔</span>
+                            <span>Đăng ký tham gia</span>
                           </Link>
                         )}
                         {ev.recruitment_window.isOpen && (

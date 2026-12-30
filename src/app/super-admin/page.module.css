@@ -114,14 +114,14 @@
 }
 
 .heroBtnPrimary {
-  background: #1d4ed8;
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
-  border-color: var(--brand-accent);
+  border-color: var(--ptit-red, #c8102e);
 }
 
 .heroBtnPrimary:hover {
-  background: #1e40af;
-  border-color: var(--brand-accent);
+  background: var(--ptit-red-hover, #a60d26);
+  border-color: var(--ptit-red-hover, #a60d26);
   color: #ffffff;
 }
 
@@ -223,38 +223,35 @@
   justify-content: space-between;
   margin: -1.5rem -1.25rem 0.5rem;
   padding: 0 1.25rem;
-  min-height: 64px;
-  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  min-height: 60px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
 }
 
 .drawerHeaderTitle {
-  font-size: 1rem;
-  font-weight: 800;
-  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
   letter-spacing: -0.01em;
 }
 
 .drawerCloseBtn {
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 10px;
-  width: 32px;
-  height: 32px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
 .drawerCloseBtn:hover {
-  background: rgba(255, 255, 255, 0.28);
-  border-color: rgba(255, 255, 255, 0.45);
-  color: #ffffff;
-  transform: scale(1.05);
+  background: var(--bg-muted);
+  color: var(--text-primary);
 }
 
 .sidebarHeader {
@@ -305,9 +302,8 @@
 }
 
 .tabActive {
-  background: #2563eb !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+  background: var(--pill-active-bg) !important;
+  color: var(--pill-active-fg) !important;
 }
 
 .tabBadge {
@@ -425,8 +421,7 @@
 
 .eventSearchInput:focus {
   background: var(--bg-surface);
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  border-color: var(--text-primary);
 }
 
 .eventSearchInput::placeholder {
@@ -553,31 +548,28 @@
 
 .input:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: var(--text-primary);
 }
 
 .submitBtn {
-  height: 44px;
-  padding: 0 1.5rem;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  height: 42px;
+  padding: 0 1.35rem;
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
-  border: none;
-  border-radius: 10px;
-  font-weight: 700;
-  font-size: 0.9rem;
+  border: 1px solid var(--ptit-red, #c8102e);
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.88rem;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: background 0.14s ease;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
 }
 
 .submitBtn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  background: var(--ptit-red-hover, #a60d26);
 }
 
 /* ──── Clean Tables ──── */
@@ -749,7 +741,7 @@
 }
 
 .actionBtnPrimary:hover {
-  background: #2563eb;
+  background: var(--btn-dark-bg);
   color: #ffffff;
 }
 
@@ -778,10 +770,10 @@
 }
 
 .tableSpinner {
-  width: 24px;
-  height: 24px;
-  border: 3px solid var(--border-color);
-  border-top-color: #2563eb;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid var(--border-color);
+  border-top-color: var(--text-primary);
   border-radius: 50%;
   animation: spin 0.75s linear infinite;
   display: inline-block;
@@ -884,11 +876,17 @@
 .officersFilterScroll {
   display: flex;
   gap: 0.4rem;
-  overflow-x: auto;
-  flex-wrap: nowrap;
-  padding-bottom: 0.35rem;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  padding-bottom: 0.25rem;
+}
+
+@media (max-width: 768px) {
+  .officersFilterScroll {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
 }
 
 .officersFilterScroll::-webkit-scrollbar {

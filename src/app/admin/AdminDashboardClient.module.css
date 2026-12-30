@@ -23,7 +23,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.5rem 0.95rem;
-  background: var(--pill-active-bg, #1e40af);
+  background: var(--pill-active-bg, #18181b);
   color: var(--pill-active-fg, white);
   border: 1px solid var(--pill-active-border, transparent);
   border-radius: 9px;
@@ -79,9 +79,9 @@
 }
 
 .quickLink:hover {
-  border-color: #2563eb;
-  color: var(--text-brand);
-  background: var(--tint-blue-bg);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--bg-subtle);
 }
 
 .filterRow {
@@ -117,9 +117,9 @@
 }
 
 .filterPillActive {
-  background: #1e40af;
-  border-color: var(--brand-accent);
-  color: #ffffff;
+  background: var(--pill-active-bg);
+  border-color: var(--pill-active-border);
+  color: var(--pill-active-fg);
 }
 
 .searchWrap {
@@ -151,8 +151,7 @@
 
 .searchInput:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--text-primary);
 }
 
 .headerSection {
@@ -187,21 +186,20 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.75rem 1.25rem;
-  background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+  padding: 0.65rem 1.15rem;
+  background: var(--ptit-red, #c8102e);
   color: white;
-  border: none;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: 0.9rem;
+  border: 1px solid var(--ptit-red, #c8102e);
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.88rem;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-  transition: all 0.2s ease;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .proposeButton:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+  background: var(--ptit-red-hover, #a60d26);
+  border-color: var(--ptit-red-hover, #a60d26);
 }
 
 /* Propose Event Modal / Card */
@@ -283,8 +281,7 @@
 
 .input:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: var(--text-primary);
 }
 
 .submitButton {

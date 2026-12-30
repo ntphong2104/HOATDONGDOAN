@@ -717,12 +717,12 @@ export default function OfficeAdminPage() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
-                padding: '0.55rem 1rem',
-                borderRadius: 10,
-                border: activeTab === t.id ? '1px solid var(--brand-accent)' : '1px solid var(--border-color)',
-                background: activeTab === t.id ? '#1d4ed8' : 'var(--bg-surface)',
-                color: activeTab === t.id ? '#fff' : 'var(--text-body)',
-                fontWeight: 700,
+                padding: '0.5rem 0.95rem',
+                borderRadius: 8,
+                border: activeTab === t.id ? '1px solid var(--pill-active-border)' : '1px solid var(--border-color)',
+                background: activeTab === t.id ? 'var(--pill-active-bg)' : 'var(--bg-surface)',
+                color: activeTab === t.id ? 'var(--pill-active-fg)' : 'var(--text-body)',
+                fontWeight: 600,
                 fontSize: '0.84rem',
                 cursor: 'pointer',
               }}
@@ -852,7 +852,7 @@ export default function OfficeAdminPage() {
                 required
               />
               <div>
-                <button type="submit" disabled={savingVol} style={{ padding: '0.55rem 1.2rem', borderRadius: 9, border: 'none', background: '#1d4ed8', color: '#fff', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}>
+                <button type="submit" disabled={savingVol} style={{ padding: '0.55rem 1.2rem', borderRadius: 8, border: 'none', background: 'var(--ptit-red, #c8102e)', color: '#fff', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}>
                   {savingVol ? 'Đang nạp...' : 'Thêm vào danh sách CTV trực'}
                 </button>
               </div>
@@ -918,7 +918,7 @@ export default function OfficeAdminPage() {
                   <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 4 }}>Đóng đăng ký lúc *</label>
                   <input type="datetime-local" required value={winClose} onChange={(e) => setWinClose(e.target.value)} style={{ width: '100%', height: 36, padding: '0 0.6rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--bg-surface)' }} />
                 </div>
-                <button type="submit" style={{ height: 36, borderRadius: 8, border: 'none', background: '#1d4ed8', color: '#fff', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}>Mở đợt đăng ký</button>
+                <button type="submit" style={{ height: 36, borderRadius: 8, border: 'none', background: 'var(--ptit-red, #c8102e)', color: '#fff', fontWeight: 600, fontSize: '0.84rem', cursor: 'pointer' }}>Mở đợt đăng ký</button>
               </form>
 
               <div style={{ overflowX: 'auto', border: '1px solid var(--border-color)', borderRadius: 10 }}>
@@ -1059,12 +1059,12 @@ export default function OfficeAdminPage() {
                         alignItems: 'center',
                         gap: 5,
                         padding: '0.32rem 0.72rem',
-                        borderRadius: 999,
-                        border: active ? '1px solid var(--brand-accent)' : '1px solid var(--border-color)',
-                        background: active ? '#1d4ed8' : 'var(--bg-surface)',
-                        color: active ? '#fff' : 'var(--text-body)',
+                        borderRadius: 6,
+                        border: active ? '1px solid var(--pill-active-border)' : '1px solid var(--border-color)',
+                        background: active ? 'var(--pill-active-bg)' : 'var(--bg-surface)',
+                        color: active ? 'var(--pill-active-fg)' : 'var(--text-body)',
                         fontSize: '0.77rem',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         cursor: 'pointer',
                       }}
                     >
@@ -1119,12 +1119,12 @@ export default function OfficeAdminPage() {
                           <div style={{ display: 'inline-flex', gap: 5 }}>
                             {r.status === 'pending' && (
                               <>
-                                <button type="button" onClick={() => handleRequestAction(r.id, 'approve')} style={{ padding: '4px 9px', borderRadius: 7, border: 'none', background: '#1d4ed8', color: '#fff', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}>Duyệt</button>
+                                <button type="button" onClick={() => handleRequestAction(r.id, 'approve')} style={{ padding: '4px 9px', borderRadius: 6, border: 'none', background: 'var(--btn-dark-bg)', color: '#fff', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}>Duyệt</button>
                                 <button type="button" onClick={() => handleRequestAction(r.id, 'reject')} style={{ padding: '4px 9px', borderRadius: 7, border: '1px solid var(--tint-red-border)', background: 'var(--tint-red-bg)', color: 'var(--status-red-text)', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}>Từ chối</button>
                               </>
                             )}
                             {r.status === 'approved' && (
-                              <button type="button" onClick={() => handleRequestAction(r.id, 'handover')} style={{ padding: '4px 9px', borderRadius: 7, border: 'none', background: '#7c3aed', color: '#fff', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}>Xác nhận giao đồ</button>
+                              <button type="button" onClick={() => handleRequestAction(r.id, 'handover')} style={{ padding: '4px 9px', borderRadius: 6, border: 'none', background: 'var(--ptit-red, #c8102e)', color: '#fff', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}>Xác nhận giao đồ</button>
                             )}
                             {r.status === 'borrowed' && (
                               <button type="button" onClick={() => handleRequestAction(r.id, 'return')} style={{ padding: '4px 10px', borderRadius: 7, border: 'none', background: '#16a34a', color: '#fff', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}>Xác nhận đã trả</button>
@@ -1198,7 +1198,7 @@ export default function OfficeAdminPage() {
                 <input type="text" value={newItemCat} onChange={(e) => setNewItemCat(e.target.value)} placeholder="Nhóm" style={{ height: 36, padding: '0 0.65rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--bg-surface)' }} />
                 <input type="number" min={1} value={newItemQty} onChange={(e) => setNewItemQty(Number(e.target.value) || 1)} placeholder="Số lượng" style={{ height: 36, padding: '0 0.65rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--bg-surface)' }} />
                 <input type="text" value={newItemUnit} onChange={(e) => setNewItemUnit(e.target.value)} placeholder="Đơn vị (Cái/Bộ)" style={{ height: 36, padding: '0 0.65rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--bg-surface)' }} />
-                <button type="submit" style={{ height: 36, borderRadius: 8, border: 'none', background: '#1d4ed8', color: '#fff', fontWeight: 700, fontSize: '0.83rem', cursor: 'pointer' }}>Thêm vật phẩm</button>
+                <button type="submit" style={{ height: 36, borderRadius: 8, border: 'none', background: 'var(--ptit-red, #c8102e)', color: '#fff', fontWeight: 600, fontSize: '0.83rem', cursor: 'pointer' }}>Thêm vật phẩm</button>
               </form>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.65rem' }}>
                 {items.map((it) => (
@@ -1309,14 +1309,14 @@ export default function OfficeAdminPage() {
                               textAlign: 'center',
                               padding: '0.45rem 0.7rem',
                               borderRadius: 8,
-                              background: '#1d4ed8',
+                              background: 'var(--btn-dark-bg)',
                               color: '#fff',
-                              fontWeight: 700,
+                              fontWeight: 600,
                               fontSize: '0.78rem',
                               textDecoration: 'none',
                             }}
                           >
-                            Quản lý &amp; QR ➔
+                            Quản lý &amp; QR
                           </Link>
                           <Link
                             href={`/events/${ev.event_id}/register`}

@@ -27,6 +27,22 @@ export function invalidateClientMeCache(): void {
   inflightMePromise = null;
 }
 
+export function peekMeCached(): any | null {
+  const currentFetch =
+    typeof window !== 'undefined' && typeof window.fetch === 'function'
+      ? window.fetch
+      : typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function'
+      ? globalThis.fetch
+      : null;
+  if (lastFetchFnRef && lastFetchFnRef !== currentFetch) {
+    return null;
+  }
+  if (cachedMe && cachedMe.ok && cachedMe.expiresAt > Date.now()) {
+    return cachedMe.json?.data || null;
+  }
+  return null;
+}
+
 export function primeClientMeCache(userData: any): void {
   if (!userData || typeof userData !== 'object') return;
   if (typeof window !== 'undefined') {

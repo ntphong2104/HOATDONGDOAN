@@ -260,11 +260,11 @@ export default function EventPushNotifyButton({ eventId, eventName }: EventPushN
                   disabled={sending}
                   style={{
                     padding: '0.5rem 1.15rem',
-                    borderRadius: 9,
+                    borderRadius: 8,
                     border: 'none',
-                    background: '#1d4ed8',
+                    background: 'var(--ptit-red, #c8102e)',
                     color: '#ffffff',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     fontSize: '0.83rem',
                     cursor: sending ? 'not-allowed' : 'pointer',
                   }}

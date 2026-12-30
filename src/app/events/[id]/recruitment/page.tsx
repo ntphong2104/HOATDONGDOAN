@@ -423,16 +423,16 @@ export default function EventRecruitmentPage({
                       <Link
                         href="/"
                         style={{
-                          padding: '0.65rem 1.25rem',
-                          background: '#2563eb',
+                          padding: '0.6rem 1.15rem',
+                          background: 'var(--btn-dark-bg)',
                           color: '#ffffff',
-                          fontWeight: 700,
-                          fontSize: '0.875rem',
-                          borderRadius: '10px',
+                          fontWeight: 600,
+                          fontSize: '0.85rem',
+                          borderRadius: '8px',
                           textDecoration: 'none',
                         }}
                       >
-                        Về Trang Cá Nhân
+                        Về trang cá nhân
                       </Link>
 
                       {cancelEligibility.canCancel && (
@@ -514,7 +514,7 @@ export default function EventRecruitmentPage({
                   fontSize: '0.9rem',
                 }}
               >
-                🎓 Chỉ nhận đơn sinh viên khóa: {cohortEligibility.allowed.join(', ')}
+                Chỉ nhận đơn sinh viên khóa: {cohortEligibility.allowed.join(', ')}
               </div>
             )
           )}
@@ -589,12 +589,12 @@ export default function EventRecruitmentPage({
                               key={dept.id}
                               onClick={() => setSelectedDeptId(dept.id)}
                               style={{
-                                padding: '0.85rem 1rem',
-                                borderRadius: '12px',
-                                border: isSelected ? '2px solid #2563eb' : '1.5px solid var(--border-color)',
-                                background: isSelected ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
+                                padding: '0.8rem 1rem',
+                                borderRadius: '8px',
+                                border: isSelected ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
+                                background: isSelected ? 'var(--bg-subtle)' : 'var(--bg-surface)',
                                 cursor: 'pointer',
-                                transition: 'all 0.15s ease',
+                                transition: 'all 0.14s ease',
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
@@ -675,10 +675,10 @@ export default function EventRecruitmentPage({
                   {/* Gender & Phone */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.875rem', marginBottom: '1rem' }}>
                     <div className={styles.formGroup} style={{ margin: 0 }}>
-                      <label className={styles.label} style={{ display: 'block', marginBottom: '0.45rem', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-body)' }}>
-                        Giới Tính Của Bạn <span style={{ color: '#ef4444' }}>*</span>
+                      <label className={styles.label} style={{ display: 'block', marginBottom: '0.45rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-body)' }}>
+                        Giới tính <span style={{ color: '#dc2626' }}>*</span>
                       </label>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', height: '44px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', height: '42px' }}>
                         <button
                           type="button"
                           onClick={() => setGender('Nam')}
@@ -687,14 +687,14 @@ export default function EventRecruitmentPage({
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '0.35rem',
-                            border: gender === 'Nam' ? '2px solid #2563eb' : '1.5px solid var(--border-color)',
-                            borderRadius: '10px',
-                            background: gender === 'Nam' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
-                            color: gender === 'Nam' ? 'var(--text-brand)' : 'var(--text-muted)',
-                            fontWeight: gender === 'Nam' ? 700 : 600,
-                            fontSize: '0.9rem',
+                            border: gender === 'Nam' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
+                            borderRadius: '8px',
+                            background: gender === 'Nam' ? 'var(--bg-subtle)' : 'var(--bg-surface)',
+                            color: gender === 'Nam' ? 'var(--text-primary)' : 'var(--text-muted)',
+                            fontWeight: gender === 'Nam' ? 600 : 500,
+                            fontSize: '0.88rem',
                             cursor: 'pointer',
-                            transition: 'all 0.15s ease',
+                            transition: 'all 0.14s ease',
                           }}
                         >
                           Nam
@@ -707,12 +707,12 @@ export default function EventRecruitmentPage({
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '0.35rem',
-                            border: gender === 'Nữ' ? '2px solid #ec4899' : '1.5px solid var(--border-color)',
-                            borderRadius: '10px',
-                            background: gender === 'Nữ' ? 'var(--tint-pink-bg)' : 'var(--bg-surface)',
-                            color: gender === 'Nữ' ? '#be185d' : 'var(--text-muted)',
-                            fontWeight: gender === 'Nữ' ? 700 : 600,
-                            fontSize: '0.9rem',
+                            border: gender === 'Nữ' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
+                            borderRadius: '8px',
+                            background: gender === 'Nữ' ? 'var(--bg-subtle)' : 'var(--bg-surface)',
+                            color: gender === 'Nữ' ? 'var(--text-primary)' : 'var(--text-muted)',
+                            fontWeight: gender === 'Nữ' ? 600 : 500,
+                            fontSize: '0.88rem',
                             cursor: 'pointer',
                             transition: 'all 0.15s ease',
                           }}

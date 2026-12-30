@@ -280,11 +280,11 @@ export default function PushBroadcastManager() {
             disabled={sending}
             style={{
               padding: '0.55rem 1.25rem',
-              borderRadius: 10,
+              borderRadius: 8,
               border: 'none',
-              background: '#1d4ed8',
+              background: 'var(--ptit-red, #c8102e)',
               color: '#ffffff',
-              fontWeight: 800,
+              fontWeight: 600,
               fontSize: '0.85rem',
               cursor: sending ? 'not-allowed' : 'pointer',
             }}

@@ -214,12 +214,12 @@ export default function DriveBackfillPanel({ onSynced }: { onSynced?: () => void
             onClick={() => runBatchSync(false)}
             style={{
               padding: '8px 14px',
-              borderRadius: 9,
+              borderRadius: 8,
               border: 'none',
-              background: configured && summary.pending > 0 ? '#2563eb' : 'var(--bg-muted)',
+              background: configured && summary.pending > 0 ? 'var(--ptit-red, #c8102e)' : 'var(--bg-muted)',
               color: configured && summary.pending > 0 ? '#ffffff' : 'var(--text-muted)',
               fontSize: 12.5,
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: running || !configured || summary.pending === 0 ? 'not-allowed' : 'pointer',
             }}
           >

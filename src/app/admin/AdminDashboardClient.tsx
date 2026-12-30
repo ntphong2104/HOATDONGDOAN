@@ -262,22 +262,24 @@ export default function AdminDashboardClient({
               onClick={() => setShowSupportCreator((v) => !v)}
               className={styles.proposeButton}
               style={{
-                background: 'linear-gradient(135deg, #15803d 0%, #16a34a 100%)',
-                border: 'none',
+                background: 'var(--bg-surface)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-strong)',
                 cursor: 'pointer',
+                boxShadow: 'none',
               }}
             >
               <PlusIcon size={18} />
-              <span>{showSupportCreator ? 'Đóng Tạo Sự Kiện Hỗ Trợ' : 'Tạo Sự Kiện Hỗ Trợ (Mở ngay)'}</span>
+              <span>{showSupportCreator ? 'Đóng tạo sự kiện hỗ trợ' : 'Tạo sự kiện hỗ trợ'}</span>
             </button>
           )}
           <Link
             href="/admin/proposals/new"
             className={styles.proposeButton}
-            style={{ textDecoration: 'none', background: 'linear-gradient(135deg, #1e40af 0%, #2563eb 100%)' }}
+            style={{ textDecoration: 'none', background: 'var(--ptit-red, #c8102e)' }}
           >
             <PlusIcon size={18} />
-            <span>Trình Kế Hoạch Sự Kiện Mới</span>
+            <span>Trình kế hoạch sự kiện mới</span>
           </Link>
         </div>
       </div>

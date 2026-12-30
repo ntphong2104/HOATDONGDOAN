@@ -94,11 +94,13 @@ async function loadSharedActiveEvents(supabase: any): Promise<SharedDiscoverEven
           .order('event_id', { ascending: false })
       );
 
-      if (error || !rawEvents || rawEvents.length === 0) {
-        if (!error) {
-          cache.data = [];
-          cache.expiresAt = Date.now() + DISCOVER_CACHE_TTL_MS;
-        }
+      if (error) {
+        throw new Error((error as any)?.message || 'Database error while loading active events');
+      }
+
+      if (!rawEvents || rawEvents.length === 0) {
+        cache.data = [];
+        cache.expiresAt = Date.now() + DISCOVER_CACHE_TTL_MS;
         return [];
       }
 
@@ -115,10 +117,10 @@ async function loadSharedActiveEvents(supabase: any): Promise<SharedDiscoverEven
         getEventMetaBatch(supabase, eventIds),
         Promise.all(
           idChunks.map(async (idChunk) => {
-            const [{ data: propRows }, { data: regPart }] = await Promise.all([
+            const [{ data: propRows, error: propErr }, { data: regPart, error: regErr }] = await Promise.all([
               supabase
                 .from('event_proposals')
-                .select('created_event_id, organization_unit, room_name, description')
+                .select('created_event_id, organization_unit, room_name')
                 .in('created_event_id', idChunk),
               fetchAllRows<any>(() =>
                 supabase
@@ -127,6 +129,8 @@ async function loadSharedActiveEvents(supabase: any): Promise<SharedDiscoverEven
                   .in('event_id', idChunk)
               ),
             ]);
+            if (propErr) throw new Error(propErr.message || 'Database error while loading event proposals');
+            if (regErr) throw new Error((regErr as any)?.message || 'Database error while loading registrations');
             if (propRows) proposalChunks.push(...propRows);
             if (regPart) regChunks.push(...regPart);
           })
@@ -299,7 +303,10 @@ async function loadSharedActiveEvents(supabase: any): Promise<SharedDiscoverEven
           room_name: explicitLocation || roomFromSession || roomFromProp || null,
           organizer_unit: organizerUnit,
           organizer_lcd_code: organizerLcdCode,
-          description: prop?.description ? String(prop.description).slice(0, 260) : null,
+          description:
+            typeof meta.description === 'string' && meta.description.trim()
+              ? meta.description.trim().slice(0, 260)
+              : null,
           is_expired: isExpired,
           registration_window: registrationWindow,
           recruitment_window: recruitmentWindow,
@@ -345,7 +352,12 @@ export async function GET() {
     const mssv = (extractMSSV(auth.email) || auth.email).toUpperCase().trim();
     const lowerEmail = auth.email.toLowerCase().trim();
 
-    const [sharedEvents, { data: userRow }, { data: myRegs }, graduatedRules] = await Promise.all([
+    const [
+      sharedEvents,
+      { data: userRow, error: userErr },
+      { data: myRegs, error: myRegsErr },
+      graduatedRules,
+    ] = await Promise.all([
       loadSharedActiveEvents(supabase),
       supabase
         .from('users')
@@ -358,6 +370,10 @@ export async function GET() {
         .eq('mssv', mssv),
       getGraduatedCohorts(supabase),
     ]);
+
+    if (userErr || myRegsErr) {
+      throw new Error(userErr?.message || myRegsErr?.message || 'Database error');
+    }
 
     const masterStudent = getMasterStudentByMssv(mssv);
     const fullName =

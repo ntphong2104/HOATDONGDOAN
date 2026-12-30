@@ -7,6 +7,8 @@ import { getUserProfileExtraWithFallback } from '@/lib/constants/user-profile-st
 import { enrichHistoryWithSessionCounts, getEventMetaBatch } from '@/lib/constants/event-meta-store';
 import { resolveEventPolicyMap } from '@/lib/utils/official-attendance';
 import { getOfficeDutyConfig, getTodayVN } from '@/lib/utils/office-duty';
+import { checkCohortEligibility } from '@/lib/utils/cohort';
+import { checkLcdEligibility } from '@/lib/utils/lcd';
 import {
   shiftDateVN,
   type BorrowRequestInput,
@@ -122,6 +124,7 @@ export default async function HomePage({
   const lookbackDate = shiftDateVN(todayVN, -14);
   let history: HistoryItem[] = [];
   let initialRegistrations: any[] = [];
+  let initialOpenEvents: any[] = [];
   let initialDutyShifts: DutyShiftInput[] = [];
   let initialBorrowRequests: BorrowRequestInput[] = [];
   let dutyShiftConfig: DutyShiftHours | undefined = undefined;
@@ -152,6 +155,7 @@ export default async function HomePage({
       borrowRows,
       officeConfig,
       delegateRow,
+      upcomingActiveRows,
     ] = await Promise.all([
       supabase
         .from('users')
@@ -245,6 +249,20 @@ export default async function HomePage({
       )
         .then((r: any) => r?.data || null)
         .catch(() => null),
+      Promise.resolve(
+        supabase
+          .from('events')
+          .select(
+            'event_id, event_name, event_date, start_time, end_time, semester, status, is_active, is_registration_open, allowed_cohorts'
+          )
+          .eq('status', 'active')
+          .eq('is_active', true)
+          .gte('event_date', todayVN)
+          .order('event_date', { ascending: true })
+          .limit(10)
+      )
+        .then((r: any) => (Array.isArray(r?.data) ? r.data : []))
+        .catch(() => []),
     ]);
 
     if (delegateRow) {
@@ -395,6 +413,52 @@ export default async function HomePage({
         sessions: Array.isArray(metaMap[r.event_id]?.sessions) ? metaMap[r.event_id].sessions : [],
       }));
     }
+
+    if (Array.isArray(upcomingActiveRows) && upcomingActiveRows.length > 0) {
+      try {
+        const checkedOrRegIds = new Set<string>([
+          ...history.map((h) => h.event_id).filter((id): id is string => Boolean(id)),
+          ...initialRegistrations.map((r) => r.event_id).filter((id): id is string => Boolean(id)),
+        ]);
+        const candidates = upcomingActiveRows.filter(
+          (e: any) => e?.event_id && !checkedOrRegIds.has(String(e.event_id))
+        );
+        if (candidates.length > 0) {
+          const openMetaMap = await getEventMetaBatch(
+            supabase,
+            candidates.map((e: any) => String(e.event_id))
+          ).catch(() => ({} as Record<string, any>));
+
+          initialOpenEvents = candidates
+            .filter((raw: any) => {
+              const meta = openMetaMap[raw.event_id] || {};
+              const regOpen = raw.is_registration_open !== false;
+              const recOpen = Boolean(meta.is_recruitment_open);
+              if (!regOpen && !recOpen) return false;
+              if (!checkCohortEligibility(raw.allowed_cohorts, user.mssv).eligible) return false;
+              if (!checkLcdEligibility(meta.allowed_lcds, user.class_id, user.mssv).eligible) {
+                return false;
+              }
+              return true;
+            })
+            .slice(0, 4)
+            .map((raw: any) => {
+              const meta = openMetaMap[raw.event_id] || {};
+              return {
+                event_id: String(raw.event_id),
+                event_name: String(raw.event_name || 'Sự kiện Học viện'),
+                event_date: raw.event_date ? String(raw.event_date) : null,
+                start_time: raw.start_time ? String(raw.start_time).slice(0, 5) : null,
+                end_time: raw.end_time ? String(raw.end_time).slice(0, 5) : null,
+                semester:
+                  raw.semester && raw.semester !== 'Chưa xếp kỳ' ? String(raw.semester) : null,
+                is_registration_open: raw.is_registration_open !== false,
+                is_recruitment_open: Boolean(meta.is_recruitment_open),
+              };
+            });
+        }
+      } catch {}
+    }
   } catch {}
 
   const profileMissingFields: ('full_name' | 'class_id')[] = [];
@@ -445,6 +509,7 @@ export default async function HomePage({
           tier={auth.isSuperAdmin ? 'super_admin' : auth.tier}
           initialHistory={history}
           initialRegistrations={initialRegistrations}
+          initialOpenEvents={initialOpenEvents}
           initialDutyShifts={initialDutyShifts}
           initialBorrowRequests={initialBorrowRequests}
           dutyShiftConfig={dutyShiftConfig}

@@ -664,7 +664,7 @@ export default function RankingBoard({
               <span className={styles.kpiLabel}>
                 {activeScope === 'school' ? 'Tổng lượt hưởng ứng' : 'Tổng lượt tham gia'}
               </span>
-              <span className={styles.kpiValue} style={{ color: 'var(--status-green-text)' }}>
+              <span className={styles.kpiValue} style={{ color: 'var(--text-primary)' }}>
                 {activeScopeData.total_participations.toLocaleString('vi-VN')}
               </span>
               <span className={styles.kpiSub}>
@@ -678,7 +678,7 @@ export default function RankingBoard({
 
             <div className={styles.kpiCard}>
               <span className={styles.kpiLabel}>Đoàn viên tham gia</span>
-              <span className={styles.kpiValue} style={{ color: 'var(--status-purple-text)' }}>
+              <span className={styles.kpiValue} style={{ color: 'var(--text-primary)' }}>
                 {activeScopeData.total_students_participated.toLocaleString('vi-VN')}
               </span>
               <span className={styles.kpiSub}>
@@ -694,7 +694,7 @@ export default function RankingBoard({
               </span>
               <span
                 className={styles.kpiValue}
-                style={{ fontSize: '1.12rem', color: topLcd?.lcd_color || 'var(--status-amber-text)' }}
+                style={{ fontSize: '1.12rem', color: 'var(--ptit-red, #c8102e)' }}
               >
                 {topLcd && topLcd.total_participations > 0 ? topLcd.lcd_short_name : 'Chưa có dữ liệu'}
               </span>
@@ -724,7 +724,7 @@ export default function RankingBoard({
                     {renderRankBadge(item.rank)}
                     <span className={styles.podiumMeta}>{item.participation_rate}% ĐV khoa</span>
                   </div>
-                  <div className={styles.podiumName} style={{ color: item.lcd_color }}>
+                  <div className={styles.podiumName} style={{ color: 'var(--text-primary)' }}>
                     {item.lcd_name}
                   </div>
                   <div className={styles.podiumStats}>
@@ -798,9 +798,9 @@ export default function RankingBoard({
                 <table className={styles.table}>
                   <thead>
                     <tr>
-                      <th style={{ width: 120 }}>Hạng</th>
-                      <th style={{ minWidth: 230 }}>Liên Chi Đoàn</th>
-                      <th style={{ width: 260 }}>
+                      <th style={{ width: 84 }}>Hạng</th>
+                      <th style={{ minWidth: 185 }}>Liên Chi Đoàn</th>
+                      <th style={{ width: 205 }}>
                         {activeScope === 'school' ? 'Lượt hưởng ứng HĐ Trường' : 'Tổng lượt tham gia'}
                       </th>
                       <th className={styles.cellNowrap}>Đoàn viên tham gia</th>
@@ -850,7 +850,7 @@ export default function RankingBoard({
                           <td className={styles.cellNowrap}>{renderRankBadge(item.rank)}</td>
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              <strong style={{ color: item.lcd_color }}>{item.lcd_name}</strong>
+                              <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{item.lcd_name}</strong>
                               {isMine && (
                                 <span
                                   className={styles.lcdBadge}
@@ -875,7 +875,7 @@ export default function RankingBoard({
                                 className={styles.barFill}
                                 style={{
                                   width: `${pctWidth}%`,
-                                  background: item.lcd_color || '#2563eb',
+                                  background: 'var(--text-primary)',
                                 }}
                               />
                             </div>
@@ -978,7 +978,7 @@ export default function RankingBoard({
                                   className={styles.barFill}
                                   style={{
                                     width: `${pctWidth}%`,
-                                    background: ev.campaign_kind === 'support' ? '#0d9488' : '#2563eb',
+                                    background: ev.campaign_kind === 'support' ? 'var(--text-secondary)' : 'var(--ptit-red, #c8102e)',
                                   }}
                                 />
                               </div>
@@ -1020,12 +1020,12 @@ export default function RankingBoard({
                           <tr key={unit.unit_name}>
                             <td className={styles.cellNowrap}>{renderRankBadge(unit.rank)}</td>
                             <td>
-                              <strong style={{ color: unit.lcd_color || 'var(--status-purple-text)' }}>
+                              <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                                 {unit.unit_name}
                               </strong>
                             </td>
                             <td>
-                              <div style={{ fontWeight: 800, color: 'var(--text-primary)' }}>
+                              <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                                 {unit.total_participants.toLocaleString('vi-VN')} lượt
                               </div>
                               <div className={styles.barTrack}>
@@ -1033,7 +1033,7 @@ export default function RankingBoard({
                                   className={styles.barFill}
                                   style={{
                                     width: `${pctWidth}%`,
-                                    background: unit.lcd_color || '#7c3aed',
+                                    background: 'var(--text-primary)',
                                   }}
                                 />
                               </div>
@@ -1170,7 +1170,7 @@ export default function RankingBoard({
                                   <span className={styles.studentCompactDot}>•</span>
                                   <span
                                     className={styles.studentCompactLcd}
-                                    style={{ color: st.lcd_color || 'var(--text-secondary)' }}
+                                    style={{ color: 'var(--text-secondary)' }}
                                   >
                                     {st.lcd_name}
                                   </span>

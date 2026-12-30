@@ -1,14 +1,13 @@
 .card {
   background: var(--bg-surface);
-  border-radius: 18px;
-  padding: 1.35rem 1.5rem;
-  box-shadow: var(--card-shadow);
-  border: 1.5px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.15rem 1.3rem;
+  border: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: border-color 0.15s ease;
 }
 
 .clickable {
@@ -17,19 +16,12 @@
 }
 
 .clickable:hover {
-  border-color: var(--tint-blue-border);
-  transform: translateY(-3px);
-  box-shadow: var(--card-shadow);
-}
-
-.clickable:active {
-  transform: translateY(-1px);
+  border-color: var(--border-strong);
 }
 
 .active {
-  border-color: #2563eb;
+  border-color: var(--text-primary);
   background: var(--bg-surface);
-  box-shadow: 0 4px 18px rgba(37, 99, 235, 0.12);
 }
 
 .topRow {

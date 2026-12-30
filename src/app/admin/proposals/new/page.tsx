@@ -964,11 +964,11 @@ export default function NewProposalPage() {
                 gap: '0.35rem',
                 padding: '0.4rem 0.75rem',
                 borderRadius: '8px',
-                border: checked ? '2px solid #2563eb' : '1px solid var(--border-strong)',
-                background: checked ? 'var(--tint-blue-strong)' : 'white',
+                border: checked ? '1.5px solid var(--text-primary)' : '1px solid var(--border-strong)',
+                background: checked ? 'var(--tint-blue-strong)' : 'var(--bg-surface)',
                 cursor: 'pointer',
                 fontSize: '0.85rem',
-                fontWeight: checked ? 700 : 500,
+                fontWeight: checked ? 600 : 500,
               });
               return (
                 <div style={{ marginTop: '1.25rem', padding: '1rem 1.25rem', background: 'var(--tint-blue-bg)', border: '1px solid var(--tint-blue-border)', borderRadius: '12px' }}>
@@ -981,7 +981,7 @@ export default function NewProposalPage() {
                         type="checkbox"
                         checked={isAll}
                         onChange={() => setAllowedCohorts([])}
-                        style={{ width: '16px', height: '16px', accentColor: '#2563eb' }}
+                        style={{ width: '16px', height: '16px', accentColor: '#c8102e' }}
                       />
                       Tất cả khóa
                     </label>
@@ -993,7 +993,7 @@ export default function NewProposalPage() {
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggle(c)}
-                            style={{ width: '16px', height: '16px', accentColor: '#2563eb' }}
+                            style={{ width: '16px', height: '16px', accentColor: '#c8102e' }}
                           />
                           {c}
                         </label>
@@ -1293,16 +1293,16 @@ export default function NewProposalPage() {
                       onClick={handleAddSession}
                       style={{
                         padding: '0.35rem 0.85rem',
-                        background: '#2563eb',
-                        color: '#ffffff',
+                        background: 'var(--btn-dark-bg, #18181b)',
+                        color: 'var(--btn-dark-fg, #ffffff)',
                         border: 'none',
                         borderRadius: '8px',
                         fontSize: '0.785rem',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         cursor: 'pointer',
                       }}
                     >
-                      + Thêm Ca Mới
+                      + Thêm ca mới
                     </button>
                   </div>
                 </div>
@@ -1347,7 +1347,7 @@ export default function NewProposalPage() {
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#7e22ce', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 800 }}>
+                          <span style={{ width: '24px', height: '24px', borderRadius: '6px', background: 'var(--pill-active-bg, #18181b)', color: 'var(--pill-active-fg, #ffffff)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700 }}>
                             {idx + 1}
                           </span>
                           <input
@@ -1599,8 +1599,8 @@ export default function NewProposalPage() {
                     outline: 'none',
                     transition: 'border-color 0.2s ease',
                   }}
-                  onFocus={(e) => (e.currentTarget.style.borderColor = '#2563eb')}
-                  onBlur={(e) => (e.currentTarget.style.borderColor = '#cbd5e1')}
+                  onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--text-primary)')}
+                  onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--border-strong)')}
                 />
               </div>
 
@@ -1810,8 +1810,8 @@ export default function NewProposalPage() {
                     style={{
                       width: '32px',
                       height: '32px',
-                      borderRadius: '10px',
-                      background: isDirectFaculty || !requiresCtsv ? '#94a3b8' : '#2563eb',
+                      borderRadius: '8px',
+                      background: isDirectFaculty || !requiresCtsv ? '#94a3b8' : 'var(--pill-active-bg, #18181b)',
                       color: '#ffffff',
                       fontWeight: 800,
                       fontSize: '0.9rem',
@@ -2059,7 +2059,7 @@ export default function NewProposalPage() {
                         return (
                           <tr key={r.key} style={{ background: bad ? 'var(--tint-red-bg)' : idx % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                             <td style={{ ...cellStyle, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '22px', height: '22px', borderRadius: '50%', background: '#7e22ce', color: '#fff', fontSize: '0.7rem', fontWeight: 800, marginRight: '0.4rem' }}>{idx + 1}</span>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '22px', height: '22px', borderRadius: '6px', background: 'var(--pill-active-bg, #18181b)', color: 'var(--pill-active-fg, #fff)', fontSize: '0.7rem', fontWeight: 700, marginRight: '0.4rem' }}>{idx + 1}</span>
                               {r.name}
                             </td>
                             <td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>{r.date}</td>

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { fetchMeCached } from '@/lib/client/me-cache';
+import { fetchMeCached, peekMeCached } from '@/lib/client/me-cache';
 import { resolveStudentLcd } from '@/lib/utils/lcd';
 import { isUnitAccount } from '@/lib/utils/extract-mssv';
 import {
@@ -123,7 +123,9 @@ export default function Header({
 }: HeaderProps = {}) {
   const pathname = usePathname() || '';
   const router = useRouter();
-  const [resolvedUser, setResolvedUser] = useState<SessionUser | null>(user || null);
+  const [resolvedUser, setResolvedUser] = useState<SessionUser | null>(
+    () => user || (peekMeCached() as SessionUser | null)
+  );
   const [desktopExpanded, setDesktopExpanded] = useState(false);
   const [desktopHovered, setDesktopHovered] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -151,6 +153,9 @@ export default function Header({
 
   const handleMouseEnter = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) return;
+    if (typeof document !== 'undefined') {
+      document.body.dataset.sidebarAnim = 'true';
+    }
     if (hoverTimeoutRef.current) {
       clearTimeout(hoverTimeoutRef.current);
       hoverTimeoutRef.current = null;
@@ -160,6 +165,9 @@ export default function Header({
 
   const handleMouseLeave = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) return;
+    if (typeof document !== 'undefined') {
+      document.body.dataset.sidebarAnim = 'true';
+    }
     if (hoverTimeoutRef.current) {
       clearTimeout(hoverTimeoutRef.current);
     }
@@ -234,6 +242,9 @@ export default function Header({
   }, [mobileOpen]);
 
   const handleToggleBuiltInSidebar = () => {
+    if (typeof document !== 'undefined') {
+      document.body.dataset.sidebarAnim = 'true';
+    }
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setDesktopHovered(false);
       setMobileOpen((prev) => !prev);
@@ -510,7 +521,7 @@ export default function Header({
             <DualLogos size="sm" hideTitles />
             <div className={styles.branding}>
               <span className={styles.appTitle}>{title || 'HOẠT ĐỘNG ĐOÀN'}</span>
-              <span className={styles.appSubtitle}>Học Viện Công Nghệ Bưu Chính Viễn Thông Cơ Sở Tại TP. Hồ Chí Minh</span>
+              <span className={styles.appSubtitle}>Học Viện Công Nghệ Bưu Chính Viễn Thông - Phân Hiệu TP.HCM</span>
             </div>
           </Link>
         </div>
@@ -559,18 +570,18 @@ export default function Header({
               {/* ── NHÓM 1: CỔNG SINH VIÊN (Hiện với tài khoản sinh viên) ── */}
               {isStudentAccount && (
                 <>
-                  <div className={styles.sidebarSectionLabel}>Cổng Sinh Viên</div>
+                  <div className={styles.sidebarSectionLabel}>Cổng sinh viên</div>
 
                   <Link
                     href="/?view=student"
-                    title="Thẻ QR & Tổng quan cá nhân"
+                    title="Tổng quan & thẻ sinh viên"
                     className={`${styles.sidebarItem} ${isOverviewActive ? styles.sidebarItemActive : ''}`}
                     onClick={closeSidebar}
                   >
                     <span className={styles.sidebarIcon}>
-                      <QrCodeIcon size={17} />
+                      <QrCodeIcon size={16} />
                     </span>
-                    <span className={styles.sidebarLabel}>Thẻ QR &amp; Tổng quan</span>
+                    <span className={styles.sidebarLabel}>Tổng quan</span>
                   </Link>
 
                   <Link
@@ -580,21 +591,9 @@ export default function Header({
                     onClick={closeSidebar}
                   >
                     <span className={styles.sidebarIcon}>
-                      <CalendarIcon size={17} />
+                      <CalendarIcon size={16} />
                     </span>
                     <span className={styles.sidebarLabel}>Sự kiện</span>
-                  </Link>
-
-                  <Link
-                    href="/ranking"
-                    title="Bảng xếp hạng theo học kỳ"
-                    className={`${styles.sidebarItem} ${isRankingActive ? styles.sidebarItemActive : ''}`}
-                    onClick={closeSidebar}
-                  >
-                    <span className={styles.sidebarIcon}>
-                      <BadgeMedalIcon size={17} />
-                    </span>
-                    <span className={styles.sidebarLabel}>Bảng xếp hạng</span>
                   </Link>
 
                   <Link
@@ -604,21 +603,33 @@ export default function Header({
                     onClick={closeSidebar}
                   >
                     <span className={styles.sidebarIcon}>
-                      <CheckCircleIcon size={17} />
+                      <CheckCircleIcon size={16} />
                     </span>
-                    <span className={styles.sidebarLabel}>Sự kiện đã đăng ký</span>
+                    <span className={styles.sidebarLabel}>Đã đăng ký</span>
                   </Link>
 
                   <Link
                     href="/?view=student&tab=history"
-                    title="Lịch sử minh chứng ĐRL"
+                    title="Minh chứng điểm rèn luyện"
                     className={`${styles.sidebarItem} ${isHistoryActive ? styles.sidebarItemActive : ''}`}
                     onClick={closeSidebar}
                   >
                     <span className={styles.sidebarIcon}>
-                      <HistoryIcon size={17} />
+                      <HistoryIcon size={16} />
                     </span>
-                    <span className={styles.sidebarLabel}>Lịch sử minh chứng</span>
+                    <span className={styles.sidebarLabel}>Minh chứng</span>
+                  </Link>
+
+                  <Link
+                    href="/ranking"
+                    title="Bảng xếp hạng theo học kỳ"
+                    className={`${styles.sidebarItem} ${isRankingActive ? styles.sidebarItemActive : ''}`}
+                    onClick={closeSidebar}
+                  >
+                    <span className={styles.sidebarIcon}>
+                      <BadgeMedalIcon size={16} />
+                    </span>
+                    <span className={styles.sidebarLabel}>Xếp hạng</span>
                   </Link>
 
                   {isClassDelegate && (
@@ -637,7 +648,7 @@ export default function Header({
                       onClick={closeSidebar}
                     >
                       <span className={styles.sidebarIcon}>
-                        <ShieldCheckIcon size={17} />
+                        <ShieldCheckIcon size={16} />
                       </span>
                       <span className={styles.sidebarLabel}>
                         BCH Chi Đoàn{effectiveUser?.delegate_class_id ? ` (${effectiveUser.delegate_class_id})` : ''}
@@ -653,7 +664,7 @@ export default function Header({
                       onClick={closeSidebar}
                     >
                       <span className={styles.sidebarIcon}>
-                        <ClockIcon size={17} />
+                        <ClockIcon size={16} />
                       </span>
                       <span className={styles.sidebarLabel}>Trực văn phòng</span>
                     </Link>
@@ -667,9 +678,9 @@ export default function Header({
                       onClick={closeSidebar}
                     >
                       <span className={styles.sidebarIcon}>
-                        <BuildingIcon size={17} />
+                        <BuildingIcon size={16} />
                       </span>
-                      <span className={styles.sidebarLabel}>Mượn dụng cụ VPĐ</span>
+                      <span className={styles.sidebarLabel}>Mượn dụng cụ</span>
                     </Link>
                   )}
                 </>
@@ -679,7 +690,7 @@ export default function Header({
               {(isOfficer || !isStudentAccount) && (
                 <>
                   {isStudentAccount && <div className={styles.sidebarDivider} />}
-                  <div className={styles.sidebarSectionLabel}>Nghiệp Vụ &amp; LCĐ</div>
+                  <div className={styles.sidebarSectionLabel}>Nghiệp vụ &amp; LCĐ</div>
 
                   {canManageEvents && (
                     <Link
@@ -809,22 +820,22 @@ export default function Header({
               {isSuperAdmin && (
                 <>
                   <div className={styles.sidebarDivider} />
-                  <div className={styles.sidebarSectionLabel}>Quản Trị Toàn Trường</div>
+                  <div className={styles.sidebarSectionLabel}>Quản trị toàn trường</div>
 
                   {(
                     [
-                      { id: 'overview', label: 'Tổng quan Điều hành', icon: <BadgeMedalIcon size={17} /> },
-                      { id: 'events', label: 'Quản lý Sự kiện', icon: <CalendarIcon size={17} /> },
-                      { id: 'proposals', label: 'Duyệt Kế Hoạch', icon: <FileTextIcon size={17} /> },
-                      { id: 'reports', label: 'Duyệt Báo Cáo', icon: <InboxIcon size={17} /> },
-                      { id: 'officers', label: 'Cán Bộ & Phân Quyền', icon: <UsersIcon size={17} /> },
-                      { id: 'rooms', label: 'Địa Điểm & Phòng', icon: <SettingsIcon size={17} /> },
-                      { id: 'units', label: 'Đơn Vị / LCĐ', icon: <BuildingIcon size={17} /> },
-                      { id: 'students', label: 'Quản lý Sinh viên', icon: <UsersIcon size={17} /> },
-                      { id: 'delegates', label: 'BCH Chi Đoàn (ĐRL)', icon: <CheckCircleIcon size={17} /> },
-                      { id: 'blacklist', label: 'Danh Sách Đen', icon: <ShieldCheckIcon size={17} /> },
-                      { id: 'ranking', label: 'Bảng Xếp Hạng', icon: <BadgeMedalIcon size={17} /> },
-                      { id: 'settings', label: 'Học kỳ & Hệ thống', icon: <SettingsIcon size={17} /> },
+                      { id: 'overview', label: 'Tổng quan điều hành', icon: <BadgeMedalIcon size={16} /> },
+                      { id: 'events', label: 'Quản lý sự kiện', icon: <CalendarIcon size={16} /> },
+                      { id: 'proposals', label: 'Duyệt kế hoạch', icon: <FileTextIcon size={16} /> },
+                      { id: 'reports', label: 'Duyệt báo cáo', icon: <InboxIcon size={16} /> },
+                      { id: 'officers', label: 'Cán bộ & phân quyền', icon: <UsersIcon size={16} /> },
+                      { id: 'rooms', label: 'Địa điểm & phòng', icon: <SettingsIcon size={16} /> },
+                      { id: 'units', label: 'Đơn vị / LCĐ', icon: <BuildingIcon size={16} /> },
+                      { id: 'students', label: 'Quản lý sinh viên', icon: <UsersIcon size={16} /> },
+                      { id: 'delegates', label: 'BCH Chi đoàn (ĐRL)', icon: <CheckCircleIcon size={16} /> },
+                      { id: 'blacklist', label: 'Danh sách đen', icon: <ShieldCheckIcon size={16} /> },
+                      { id: 'ranking', label: 'Bảng xếp hạng', icon: <BadgeMedalIcon size={16} /> },
+                      { id: 'settings', label: 'Học kỳ & hệ thống', icon: <SettingsIcon size={16} /> },
                     ] as Array<{ id: SuperAdminSidebarTab; label: string; icon: React.ReactNode }>
                   ).map((item) => {
                     const isActive = isSuperAdminPage && activeSuperAdminTab === item.id;
@@ -903,15 +914,8 @@ export default function Header({
                   {effectiveUser.mssv} {effectiveUser.class_id ? `• ${effectiveUser.class_id}` : ''}
                 </div>
                 {studentLcd && (
-                  <span
-                    className={styles.sidebarLcdPill}
-                    style={{
-                      background: studentLcd.bg,
-                      color: studentLcd.color,
-                      borderColor: studentLcd.border,
-                    }}
-                  >
-                    <BuildingIcon size={12} color={studentLcd.color} />
+                  <span className={styles.sidebarLcdPill}>
+                    <BuildingIcon size={12} />
                     <span>{studentLcd.shortName}</span>
                   </span>
                 )}

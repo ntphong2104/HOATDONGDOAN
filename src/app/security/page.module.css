@@ -162,7 +162,7 @@
 }
 
 .searchInput:focus {
-  border-color: #2563eb;
+  border-color: var(--text-primary);
 }
 
 .searchIcon {
@@ -396,23 +396,22 @@
 }
 
 .btnReturn {
-  background: #2563eb;
+  background: var(--btn-dark-bg);
   color: #ffffff;
   border: none;
-  padding: 0.55rem 1.15rem;
-  border-radius: 9px;
-  font-size: 0.875rem;
-  font-weight: 700;
+  padding: 0.55rem 1.1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
-  transition: all 0.15s ease;
+  transition: background 0.14s ease;
 }
 
 .btnReturn:hover {
-  background: #1d4ed8;
+  background: var(--btn-dark-hover);
 }
 
 .btnReset {

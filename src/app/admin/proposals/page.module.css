@@ -126,8 +126,8 @@
 }
 
 .tabBadgeActive {
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--pill-active-bg);
+  color: var(--pill-active-fg);
 }
 
 /* ──── Header Area ──── */
@@ -156,21 +156,22 @@
 .newBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.25rem;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  gap: 0.45rem;
+  height: 38px;
+  padding: 0 1.05rem;
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
-  border-radius: 10px;
-  font-weight: 700;
-  font-size: 0.875rem;
+  border: 1px solid var(--ptit-red, #c8102e);
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.85rem;
   text-decoration: none;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
-  transition: all 0.2s ease;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .newBtn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  background: var(--ptit-red-hover, #a60d26);
+  border-color: var(--ptit-red-hover, #a60d26);
 }
 
 /* ──── Proposal Card Redesign ──── */
@@ -321,21 +322,19 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.45rem 1rem;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  padding: 0.45rem 0.95rem;
+  background: #15803d;
   color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 0.825rem;
+  border: 1px solid #15803d;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 0.8125rem;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
-  transition: all 0.15s ease;
+  transition: background 0.14s ease;
 }
 
 .approveBtn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.35);
+  background: #166534;
 }
 
 .rejectBtn {

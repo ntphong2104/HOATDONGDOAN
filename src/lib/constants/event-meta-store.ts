@@ -371,6 +371,7 @@ export interface RegistrationExtra {
   review_status?: 'pending' | 'accepted' | 'rejected';
   imported_by?: string;
   imported_at?: string;
+  manual_supplement?: boolean;
 }
 
 const REG_FILE = path.join(META_DIR, 'registration-extras.json');
@@ -474,6 +475,71 @@ export function getAllRegExtrasProfilesMap(): Map<string, { phone?: string; gend
   return result;
 }
 
+let useRegExtrasTable = true;
+
+function canUseNormalizedRegExtrasTable(supabase: any): boolean {
+  return Boolean(useRegExtrasTable && supabase && typeof supabase.rpc === 'function');
+}
+
+function rowToRegistrationExtra(eventId: string, row: any): RegistrationExtra | null {
+  const cleanMssv = String(row?.mssv || '').trim().toUpperCase();
+  if (!cleanMssv) return null;
+  return {
+    event_id: String(row?.event_id || eventId),
+    mssv: cleanMssv,
+    ...(row.department_id !== undefined && row.department_id !== null ? { department_id: row.department_id } : {}),
+    ...(row.department_name !== undefined && row.department_name !== null ? { department_name: row.department_name } : {}),
+    ...(row.session_id !== undefined && row.session_id !== null ? { session_id: row.session_id } : {}),
+    ...(row.session_name !== undefined && row.session_name !== null ? { session_name: row.session_name } : {}),
+    ...(row.gender ? { gender: row.gender } : {}),
+    ...(row.phone ? { phone: row.phone } : {}),
+    ...(row.note ? { note: row.note } : {}),
+    ...(row.review_status ? { review_status: row.review_status } : {}),
+    ...(row.imported_by ? { imported_by: row.imported_by } : {}),
+    ...(row.imported_at ? { imported_at: row.imported_at } : {}),
+    ...(row.manual_supplement ? { manual_supplement: Boolean(row.manual_supplement) } : {}),
+  };
+}
+
+export function invalidateRegistrationExtrasCache(eventId: string): void {
+  delete inMemoryRegExtrasExpiry[eventId];
+}
+
+export async function getStudentRegistrationExtra(
+  supabase: any,
+  eventId: string,
+  mssv: string | null | undefined
+): Promise<RegistrationExtra | null> {
+  const cleanMssv = String(mssv || '').trim().toUpperCase();
+  if (!eventId || !cleanMssv) return null;
+
+  const now = Date.now();
+  if (inMemoryRegExtras[eventId] && (inMemoryRegExtrasExpiry[eventId] || 0) > now) {
+    return inMemoryRegExtras[eventId][cleanMssv] || null;
+  }
+
+  if (canUseNormalizedRegExtrasTable(supabase)) {
+    try {
+      const { data, error } = await supabase
+        .from('event_registration_extras')
+        .select('*')
+        .eq('event_id', eventId)
+        .eq('mssv', cleanMssv)
+        .maybeSingle();
+
+      if (!error) {
+        return data ? rowToRegistrationExtra(eventId, data) : null;
+      }
+      if ((error as any)?.code === '42P01') {
+        useRegExtrasTable = false;
+      }
+    } catch {}
+  }
+
+  const all = await getRegistrationExtras(supabase, eventId);
+  return all[cleanMssv] || null;
+}
+
 export async function getRegistrationExtras(
   supabase: any,
   eventId: string
@@ -490,13 +556,44 @@ export async function getRegistrationExtras(
 
   const fetchTask = (async (): Promise<Record<string, RegistrationExtra>> => {
     try {
-      const regKey = `event_regs_${eventId}`;
       const localRegs =
         dirtyRegUpdates[eventId] ||
         inMemoryRegExtras[eventId] ||
         (!supabase ? loadRegFromFile()[eventId] : undefined) ||
         {};
 
+      // 1. Primary path: normalized per-student rows in `public.event_registration_extras`
+      if (canUseNormalizedRegExtrasTable(supabase)) {
+        try {
+          const { data: rows, error } = await fetchAllRows<any>(() =>
+            supabase
+              .from('event_registration_extras')
+              .select('*')
+              .eq('event_id', eventId)
+          );
+
+          if (!error && Array.isArray(rows)) {
+            const fromTable: Record<string, RegistrationExtra> = {};
+            for (const row of rows) {
+              const parsedRow = rowToRegistrationExtra(eventId, row);
+              if (parsedRow) {
+                fromTable[parsedRow.mssv] = parsedRow;
+              }
+            }
+            inMemoryRegExtras[eventId] = fromTable;
+            inMemoryRegExtrasExpiry[eventId] = Date.now() + REG_EXTRAS_CACHE_TTL_MS;
+            evictOldest(inMemoryRegExtras, MAX_CACHE_ENTRIES);
+            return fromTable;
+          }
+
+          if ((error as any)?.code === '42P01') {
+            useRegExtrasTable = false;
+          }
+        } catch {}
+      }
+
+      // 2. Legacy / test-mock fallback: `system_settings` (`event_regs_<eventId>`)
+      const regKey = `event_regs_${eventId}`;
       if (supabase) {
         try {
           const { data } = await supabase
@@ -508,7 +605,6 @@ export async function getRegistrationExtras(
           if (data?.value) {
             const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
             if (parsed && typeof parsed === 'object') {
-              // DB is authoritative across PM2 workers; only keep local entries not yet present in DB
               const merged: Record<string, RegistrationExtra> = { ...localRegs, ...parsed };
               for (const [m, dbEntry] of Object.entries(parsed as Record<string, RegistrationExtra>)) {
                 const localEntry = localRegs[m];
@@ -559,10 +655,89 @@ export async function saveRegistrationExtra(
   mssv: string,
   extra: Partial<RegistrationExtra>
 ): Promise<RegistrationExtra> {
+  const normalizedMssv = mssv.toUpperCase().trim();
+
+  // Primary path: atomic per-student row upsert (zero JSON blob contention across PM2 workers)
+  if (canUseNormalizedRegExtrasTable(supabase)) {
+    try {
+      const { data: existingRow, error: selErr } = await supabase
+        .from('event_registration_extras')
+        .select('*')
+        .eq('event_id', eventId)
+        .eq('mssv', normalizedMssv)
+        .maybeSingle();
+
+      if (selErr && (selErr as any)?.code === '42P01') {
+        useRegExtrasTable = false;
+      } else {
+        const base = existingRow ? rowToRegistrationExtra(eventId, existingRow) : null;
+        const merged: RegistrationExtra = {
+          ...(base || { event_id: eventId, mssv: normalizedMssv }),
+          ...extra,
+          event_id: eventId,
+          mssv: normalizedMssv,
+        };
+        const nowIso = new Date().toISOString();
+        const { error: upErr } = await supabase
+          .from('event_registration_extras')
+          .upsert(
+            {
+              event_id: eventId,
+              mssv: normalizedMssv,
+              department_id: merged.department_id ?? null,
+              department_name: merged.department_name ?? null,
+              session_id: merged.session_id ?? null,
+              session_name: merged.session_name ?? null,
+              gender: merged.gender ? String(merged.gender).slice(0, 20) : null,
+              phone: merged.phone ? String(merged.phone).slice(0, 30) : null,
+              note: merged.note ?? null,
+              review_status: merged.review_status ? String(merged.review_status).slice(0, 20) : null,
+              imported_by: merged.imported_by ?? null,
+              imported_at: merged.imported_at || null,
+              manual_supplement: Boolean(merged.manual_supplement),
+              updated_at: nowIso,
+            },
+            { onConflict: 'event_id,mssv' }
+          );
+
+        if (!upErr) {
+          if (inMemoryRegExtras[eventId]) {
+            inMemoryRegExtras[eventId][normalizedMssv] = merged;
+          }
+          delete inMemoryRegExtrasExpiry[eventId];
+
+          // Best-effort column sync on event_registrations when row exists
+          const regPatch: Record<string, any> = { updated_at: nowIso };
+          if (extra.department_id !== undefined) regPatch.department_id = extra.department_id;
+          if (extra.department_name !== undefined) regPatch.department_name = extra.department_name;
+          if (extra.session_id !== undefined) regPatch.session_id = extra.session_id;
+          if (extra.session_name !== undefined) regPatch.session_name = extra.session_name;
+          if (extra.gender !== undefined) regPatch.gender = extra.gender ? String(extra.gender).slice(0, 20) : null;
+          if (extra.phone !== undefined) regPatch.phone = extra.phone ? String(extra.phone).slice(0, 30) : null;
+          if (extra.note !== undefined) regPatch.note = extra.note;
+          if (extra.review_status !== undefined) regPatch.review_status = extra.review_status;
+          if (extra.imported_by !== undefined) regPatch.imported_by = extra.imported_by;
+          if (extra.imported_at !== undefined) regPatch.imported_at = extra.imported_at || null;
+          void Promise.resolve(
+            supabase
+              .from('event_registrations')
+              .update(regPatch)
+              .eq('event_id', eventId)
+              .eq('mssv', normalizedMssv)
+          ).catch(() => {});
+
+          return merged;
+        }
+        if ((upErr as any)?.code === '42P01') {
+          useRegExtrasTable = false;
+        }
+      }
+    } catch {}
+  }
+
   return runSerializedByKey(`event_regs_${eventId}`, async () => {
     delete inMemoryRegExtrasExpiry[eventId];
     const currentEventRegs = await getRegistrationExtras(supabase, eventId);
-    const normalizedMssv = mssv.toUpperCase().trim();
     const existing = currentEventRegs[normalizedMssv] || { event_id: eventId, mssv: normalizedMssv };
 
     const updated: RegistrationExtra = {
@@ -577,7 +752,6 @@ export async function saveRegistrationExtra(
     inMemoryRegExtrasExpiry[eventId] = Date.now() + REG_EXTRAS_CACHE_TTL_MS;
     evictOldest(inMemoryRegExtras, MAX_CACHE_ENTRIES);
 
-    // Debounced non-blocking file write (never clobbers evicted on-disk entries)
     scheduleSaveRegToFile(eventId, currentEventRegs);
 
     const regKey = `event_regs_${eventId}`;
@@ -600,6 +774,70 @@ export async function saveRegistrationExtrasBulk(
   eventId: string,
   extrasMap: Record<string, Partial<RegistrationExtra>>
 ): Promise<Record<string, RegistrationExtra>> {
+  const entries = Object.entries(extrasMap);
+  if (entries.length === 0) {
+    return getRegistrationExtras(supabase, eventId);
+  }
+
+  if (canUseNormalizedRegExtrasTable(supabase)) {
+    try {
+      delete inMemoryRegExtrasExpiry[eventId];
+      const currentEventRegs = await getRegistrationExtras(supabase, eventId);
+      const nowIso = new Date().toISOString();
+      const rowsToUpsert: any[] = [];
+
+      for (const [mssv, extra] of entries) {
+        const normalizedMssv = mssv.toUpperCase().trim();
+        if (!normalizedMssv) continue;
+        const existing = currentEventRegs[normalizedMssv] || { event_id: eventId, mssv: normalizedMssv };
+        const merged: RegistrationExtra = {
+          ...existing,
+          ...extra,
+          event_id: eventId,
+          mssv: normalizedMssv,
+        };
+        currentEventRegs[normalizedMssv] = merged;
+        rowsToUpsert.push({
+          event_id: eventId,
+          mssv: normalizedMssv,
+          department_id: merged.department_id ?? null,
+          department_name: merged.department_name ?? null,
+          session_id: merged.session_id ?? null,
+          session_name: merged.session_name ?? null,
+          gender: merged.gender ? String(merged.gender).slice(0, 20) : null,
+          phone: merged.phone ? String(merged.phone).slice(0, 30) : null,
+          note: merged.note ?? null,
+          review_status: merged.review_status ? String(merged.review_status).slice(0, 20) : null,
+          imported_by: merged.imported_by ?? null,
+          imported_at: merged.imported_at || null,
+          manual_supplement: Boolean(merged.manual_supplement),
+          updated_at: nowIso,
+        });
+      }
+
+      let tableFailed = false;
+      for (let i = 0; i < rowsToUpsert.length; i += 200) {
+        const chunk = rowsToUpsert.slice(i, i + 200);
+        const { error } = await supabase
+          .from('event_registration_extras')
+          .upsert(chunk, { onConflict: 'event_id,mssv' });
+        if (error) {
+          if ((error as any)?.code === '42P01') {
+            useRegExtrasTable = false;
+          }
+          tableFailed = true;
+          break;
+        }
+      }
+
+      if (!tableFailed) {
+        inMemoryRegExtras[eventId] = currentEventRegs;
+        delete inMemoryRegExtrasExpiry[eventId];
+        return currentEventRegs;
+      }
+    } catch {}
+  }
+
   return runSerializedByKey(`event_regs_${eventId}`, async () => {
     delete inMemoryRegExtrasExpiry[eventId];
     const currentEventRegs = await getRegistrationExtras(supabase, eventId);
@@ -863,10 +1101,93 @@ export async function saveSessionCheckIn(supabase: any, checkIn: SessionCheckIn)
   });
 }
 
+export interface RegisterAtomicResult {
+  success: boolean;
+  rpc_not_available?: boolean;
+  status_code?: number;
+  is_full?: boolean;
+  is_rejected?: boolean;
+  current_count?: number;
+  registration?: any;
+  review_status?: 'pending' | 'accepted' | 'rejected' | null;
+  error?: string;
+}
+
+/**
+ * Atomic event registration via PostgreSQL RPC (`public.register_event_atomic`).
+ * Serializes capacity checks across ALL PM2 workers / serverless instances via
+ * `pg_advisory_xact_lock` and persists both `event_registrations` and
+ * `event_registration_extras` in one transaction without JSON blob overwrites.
+ */
+export async function registerEventAtomic(
+  supabase: any,
+  params: {
+    event_id: string;
+    email: string;
+    mssv: string;
+    full_name: string;
+    class_id: string;
+    role_type: 'participant' | 'volunteer';
+    max_participants?: number;
+    session_id?: string | null;
+    session_name?: string | null;
+    department_id?: string | null;
+    department_name?: string | null;
+    gender?: string;
+    phone?: string;
+    note?: string;
+    review_status?: string | null;
+  }
+): Promise<RegisterAtomicResult> {
+  if (!supabase || typeof supabase.rpc !== 'function') {
+    return { success: false, rpc_not_available: true, error: 'RPC_NOT_AVAILABLE' };
+  }
+
+  try {
+    const rpcRes = await supabase.rpc('register_event_atomic', {
+      p_event_id: params.event_id,
+      p_email: params.email,
+      p_mssv: params.mssv.toUpperCase().trim(),
+      p_full_name: params.full_name,
+      p_class_id: params.class_id,
+      p_role_type: params.role_type,
+      p_max_participants: params.max_participants || 0,
+      p_session_id: params.session_id || null,
+      p_session_name: params.session_name || null,
+      p_department_id: params.department_id || null,
+      p_department_name: params.department_name || null,
+      p_gender: params.gender || 'Nam',
+      p_phone: params.phone || '',
+      p_note: params.note || '',
+      p_review_status: params.review_status || null,
+    });
+    if (!rpcRes || typeof rpcRes !== 'object') {
+      return { success: false, rpc_not_available: true, error: 'RPC_NOT_AVAILABLE' };
+    }
+    const { data, error } = rpcRes;
+
+    if (error) {
+      if (error.code === '42883' || String(error.message || '').includes('register_event_atomic')) {
+        return { success: false, rpc_not_available: true, error: 'RPC_NOT_AVAILABLE' };
+      }
+      return { success: false, status_code: 500, error: error.message };
+    }
+
+    if (!data || typeof data.success !== 'boolean') {
+      return { success: false, rpc_not_available: true, error: 'RPC_NOT_AVAILABLE' };
+    }
+
+    invalidateRegistrationExtrasCache(params.event_id);
+    return data as RegisterAtomicResult;
+  } catch (err: any) {
+    return { success: false, status_code: 500, error: err?.message || 'Unknown RPC error' };
+  }
+}
+
 /**
  * Atomic check-in via PostgreSQL RPC.
  * Checks capacity + duplicate + inserts in a single DB transaction.
- * Returns { success, is_duplicate?, error?, session_id?, mssv? }
+ * Returns { success, is_duplicate?, is_full?, checked_at?, error?, session_id?, mssv? }
  */
 export async function checkinAtomic(
   supabase: any,
@@ -879,11 +1200,21 @@ export async function checkinAtomic(
     checked_by?: string;
     max_participants?: number;
   }
-): Promise<{ success: boolean; is_duplicate?: boolean; error?: string }> {
+): Promise<{
+  success: boolean;
+  is_duplicate?: boolean;
+  is_full?: boolean;
+  current_count?: number;
+  checked_at?: string;
+  error?: string;
+}> {
   if (!supabase) return { success: false, error: 'No database connection' };
+  if (typeof supabase.rpc !== 'function') {
+    return { success: false, error: 'RPC_NOT_AVAILABLE' };
+  }
 
   try {
-    const { data, error } = await supabase.rpc('checkin_atomic', {
+    const rpcRes = await supabase.rpc('checkin_atomic', {
       p_event_id: params.event_id,
       p_session_id: params.session_id,
       p_session_name: params.session_name,
@@ -892,6 +1223,10 @@ export async function checkinAtomic(
       p_checked_by: params.checked_by || 'System',
       p_max_participants: params.max_participants || 0,
     });
+    if (!rpcRes || typeof rpcRes !== 'object') {
+      return { success: false, error: 'RPC_NOT_AVAILABLE' };
+    }
+    const { data, error } = rpcRes;
 
     if (error) {
       // RPC doesn't exist yet — caller should fall back to old method
@@ -901,7 +1236,18 @@ export async function checkinAtomic(
       return { success: false, error: error.message };
     }
 
-    return data as { success: boolean; is_duplicate?: boolean; error?: string };
+    if (!data || typeof data.success !== 'boolean') {
+      return { success: false, error: 'RPC_NOT_AVAILABLE' };
+    }
+
+    return data as {
+      success: boolean;
+      is_duplicate?: boolean;
+      is_full?: boolean;
+      current_count?: number;
+      checked_at?: string;
+      error?: string;
+    };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Unknown RPC error' };
   }

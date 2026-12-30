@@ -612,10 +612,10 @@ export default function EventRegisterPage({
                   {/* Session Selector for Participant if multiple participant sessions */}
                   {regType === 'participant' && participantSessions.length > 1 && (
                     <div className={styles.formGroup} style={{ marginBottom: '1.25rem' }}>
-                      <label className={styles.label} style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-body)' }}>
-                        🎯 Chọn Ca / Buổi Tham Gia <span style={{ color: '#ef4444' }}>*</span>
+                      <label className={styles.label} style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-body)' }}>
+                        Chọn ca / buổi tham gia <span style={{ color: '#dc2626' }}>*</span>
                       </label>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                         {participantSessions.map((s: any) => {
                           const isSelected = selectedSessionId === s.id;
                           return (
@@ -623,29 +623,29 @@ export default function EventRegisterPage({
                               key={s.id}
                               onClick={() => setSelectedSessionId(s.id)}
                               style={{
-                                padding: '0.85rem 1.15rem',
-                                borderRadius: '12px',
-                                border: isSelected ? '2px solid #2563eb' : '1.5px solid var(--border-color)',
-                                background: isSelected ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
+                                padding: '0.8rem 1rem',
+                                borderRadius: '8px',
+                                border: isSelected ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
+                                background: isSelected ? 'var(--bg-subtle)' : 'var(--bg-surface)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
-                                transition: 'all 0.15s ease',
+                                transition: 'all 0.14s ease',
                               }}
                             >
                               <div>
-                                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: isSelected ? 'var(--text-brand)' : 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                  <span>{s.is_main && '⭐ '} {s.name}</span>
+                                <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                  <span>{s.name}</span>
                                   {s.is_main && (
-                                    <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.45rem', borderRadius: '6px', background: 'var(--tint-amber-strong)', color: 'var(--status-amber-text)' }}>
-                                      Ca Chính
+                                    <span style={{ fontSize: '0.68rem', padding: '0.12rem 0.42rem', borderRadius: '5px', background: 'var(--tint-amber-bg)', border: '1px solid var(--tint-amber-border)', color: 'var(--status-amber-text)' }}>
+                                      Ca chính
                                     </span>
                                   )}
                                 </div>
-                                <div style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                                  📅 {s.session_date ? new Date(s.session_date).toLocaleDateString('vi-VN') : '—'} • ⏰ {s.start_time?.slice(0, 5)} - {s.end_time?.slice(0, 5)}
-                                  {s.room_name && s.room_name !== 'Không mượn' && ` • 📍 ${s.room_name}`}
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                                  {s.session_date ? new Date(s.session_date).toLocaleDateString('vi-VN') : '—'} · {s.start_time?.slice(0, 5)} – {s.end_time?.slice(0, 5)}
+                                  {s.room_name && s.room_name !== 'Không mượn' && ` · ${s.room_name}`}
                                 </div>
                               </div>
                               <input
@@ -653,7 +653,7 @@ export default function EventRegisterPage({
                                 name="selectedSession"
                                 checked={isSelected}
                                 onChange={() => setSelectedSessionId(s.id)}
-                                style={{ width: '18px', height: '18px', accentColor: '#2563eb' }}
+                                style={{ width: '17px', height: '17px', accentColor: '#c8102e' }}
                               />
                             </div>
                           );
@@ -664,29 +664,29 @@ export default function EventRegisterPage({
 
                   {regType === 'participant' && participantSessions.length === 1 && (
                     <div style={{
-                      padding: '0.65rem 1rem',
-                      background: 'var(--tint-green-bg)',
-                      border: '1px solid var(--tint-green-border)',
-                      borderRadius: '10px',
-                      fontSize: '0.85rem',
-                      color: 'var(--status-green-text)',
-                      fontWeight: 600,
+                      padding: '0.6rem 0.9rem',
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: '8px',
+                      fontSize: '0.82rem',
+                      color: 'var(--text-body)',
+                      fontWeight: 500,
                       marginBottom: '1rem',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.4rem',
                     }}>
-                      <span>🎯 <strong>Ca đăng ký:</strong> {participantSessions[0].name} ({participantSessions[0].session_date ? new Date(participantSessions[0].session_date).toLocaleDateString('vi-VN') : 'Hôm nay'})</span>
+                      <span><strong>Ca đăng ký:</strong> {participantSessions[0].name} ({participantSessions[0].session_date ? new Date(participantSessions[0].session_date).toLocaleDateString('vi-VN') : 'Hôm nay'})</span>
                     </div>
                   )}
 
                   {/* Gender & Phone fields (pre-filled from profile, saved permanently on submit) */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.875rem', marginBottom: '1rem' }}>
                     <div className={styles.formGroup} style={{ margin: 0 }}>
-                      <label className={styles.label} style={{ display: 'block', marginBottom: '0.45rem', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-body)' }}>
-                        Giới Tính Của Bạn <span style={{ color: '#ef4444' }}>*</span>
+                      <label className={styles.label} style={{ display: 'block', marginBottom: '0.45rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-body)' }}>
+                        Giới tính <span style={{ color: '#dc2626' }}>*</span>
                       </label>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', height: '44px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', height: '42px' }}>
                         <button
                           type="button"
                           onClick={() => setGender('Nam')}
@@ -695,14 +695,14 @@ export default function EventRegisterPage({
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '0.35rem',
-                            border: gender === 'Nam' ? '2px solid #2563eb' : '1.5px solid var(--border-color)',
-                            borderRadius: '10px',
-                            background: gender === 'Nam' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
-                            color: gender === 'Nam' ? 'var(--text-brand)' : 'var(--text-muted)',
-                            fontWeight: gender === 'Nam' ? 700 : 600,
-                            fontSize: '0.9rem',
+                            border: gender === 'Nam' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
+                            borderRadius: '8px',
+                            background: gender === 'Nam' ? 'var(--bg-subtle)' : 'var(--bg-surface)',
+                            color: gender === 'Nam' ? 'var(--text-primary)' : 'var(--text-muted)',
+                            fontWeight: gender === 'Nam' ? 600 : 500,
+                            fontSize: '0.88rem',
                             cursor: 'pointer',
-                            transition: 'all 0.15s ease',
+                            transition: 'all 0.14s ease',
                           }}
                         >
                           Nam
@@ -715,14 +715,14 @@ export default function EventRegisterPage({
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '0.35rem',
-                            border: gender === 'Nữ' ? '2px solid #ec4899' : '1.5px solid var(--border-color)',
-                            borderRadius: '10px',
-                            background: gender === 'Nữ' ? 'var(--tint-pink-bg)' : 'var(--bg-surface)',
-                            color: gender === 'Nữ' ? '#be185d' : 'var(--text-muted)',
-                            fontWeight: gender === 'Nữ' ? 700 : 600,
-                            fontSize: '0.9rem',
+                            border: gender === 'Nữ' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
+                            borderRadius: '8px',
+                            background: gender === 'Nữ' ? 'var(--bg-subtle)' : 'var(--bg-surface)',
+                            color: gender === 'Nữ' ? 'var(--text-primary)' : 'var(--text-muted)',
+                            fontWeight: gender === 'Nữ' ? 600 : 500,
+                            fontSize: '0.88rem',
                             cursor: 'pointer',
-                            transition: 'all 0.15s ease',
+                            transition: 'all 0.14s ease',
                           }}
                         >
                           Nữ

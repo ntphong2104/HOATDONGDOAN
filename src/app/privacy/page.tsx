@@ -106,15 +106,15 @@ export default function PrivacyPolicyPage() {
               display: 'inline-flex',
               alignItems: 'center',
               padding: '0.55rem 1.1rem',
-              borderRadius: 10,
-              background: '#1d4ed8',
-              color: '#ffffff',
+              borderRadius: 8,
+              background: 'var(--btn-dark-bg, #18181b)',
+              color: 'var(--btn-dark-fg, #ffffff)',
               textDecoration: 'none',
-              fontWeight: 700,
-              fontSize: '0.88rem',
+              fontWeight: 600,
+              fontSize: '0.86rem',
             }}
           >
-            ← Quay lại trang Đăng nhập
+            ← Quay lại trang đăng nhập
           </Link>
         </div>
       </main>

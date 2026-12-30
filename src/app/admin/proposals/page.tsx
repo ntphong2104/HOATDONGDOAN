@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
+import PaginationBar from '@/components/PaginationBar';
 import DriveBackfillPanel from '@/components/DriveBackfillPanel';
 import { fetchMeCached } from '@/lib/client/me-cache';
 import {
@@ -29,6 +30,8 @@ export default function ProposalsListPage() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'pending_my_stage' | 'all'>('pending_my_stage');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   const fetchUser = async () => {
     try {
@@ -243,6 +246,9 @@ export default function ProposalsListPage() {
     return new Date(b.updated_at || b.created_at).getTime() - new Date(a.updated_at || a.created_at).getTime();
   });
 
+  const safePage = Math.min(page, Math.max(1, Math.ceil(sortedProposals.length / pageSize)));
+  const paginatedProposals = sortedProposals.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   const pendingMyStageCount = proposals.filter((p) => {
     if (tier === 'super_admin') return p.status === 'pending';
     return p.status === 'pending' && p.current_stage === myTargetStage;
@@ -281,7 +287,10 @@ export default function ProposalsListPage() {
               <button
                 type="button"
                 className={`${styles.tabBtn} ${activeTab === 'pending_my_stage' ? styles.tabBtnActive : ''}`}
-                onClick={() => setActiveTab('pending_my_stage')}
+                onClick={() => {
+                  setActiveTab('pending_my_stage');
+                  setPage(1);
+                }}
               >
                 <span>Chờ Xử Lý</span>
                 <span
@@ -296,7 +305,10 @@ export default function ProposalsListPage() {
               <button
                 type="button"
                 className={`${styles.tabBtn} ${activeTab === 'all' ? styles.tabBtnActive : ''}`}
-                onClick={() => setActiveTab('all')}
+                onClick={() => {
+                  setActiveTab('all');
+                  setPage(1);
+                }}
               >
                 <span>Tất Cả Hồ Sơ</span>
                 <span
@@ -362,7 +374,7 @@ export default function ProposalsListPage() {
           </div>
         ) : (
           <div className={styles.proposalsList}>
-            {sortedProposals.map((item) => {
+            {paginatedProposals.map((item) => {
               const isWaitingForMe =
                 item.status === 'pending' &&
                 (tier === 'super_admin' || item.current_stage === myTargetStage);
@@ -382,11 +394,11 @@ export default function ProposalsListPage() {
                   className={styles.proposalCard}
                   style={
                     isWaitingForMe
-                      ? { borderLeft: '5px solid #2563eb' }
+                      ? { borderLeft: '3px solid var(--ptit-red, #c8102e)' }
                       : item.status === 'approved'
-                      ? { borderLeft: '5px solid #10b981' }
+                      ? { borderLeft: '3px solid #16a34a' }
                       : hasAlreadyPassedMyStage
-                      ? { borderLeft: '5px solid #059669' }
+                      ? { borderLeft: '3px solid #15803d' }
                       : {}
                   }
                 >
@@ -566,6 +578,14 @@ export default function ProposalsListPage() {
                 </Link>
               );
             })}
+            <PaginationBar
+              currentPage={safePage}
+              totalItems={sortedProposals.length}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="kế hoạch"
+            />
           </div>
         )}
       </main>

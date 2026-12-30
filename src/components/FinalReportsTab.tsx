@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { parseGoogleDriveUrl } from '@/lib/google-drive/url-parser';
 import { AlertTriangleIcon, CheckCircleIcon, CheckIcon, ExternalLinkIcon } from '@/components/icons';
+import PaginationBar from '@/components/PaginationBar';
 import type { FinalReportStatus } from '@/lib/types';
 
 interface FinalReportRow {
@@ -56,6 +57,8 @@ export default function FinalReportsTab({
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'actionable' | 'overdue' | 'submitted' | 'approved' | 'all'>('actionable');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const [templateUrl, setTemplateUrl] = useState('');
   const [templateDraft, setTemplateDraft] = useState('');
   const [editingTemplate, setEditingTemplate] = useState(false);
@@ -122,6 +125,13 @@ export default function FinalReportsTab({
       return true;
     });
   }, [data, filter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredItems.slice(start, start + pageSize);
+  }, [filteredItems, safePage, pageSize]);
 
   const handleSaveTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -359,10 +369,10 @@ export default function FinalReportsTab({
               padding: '8px 14px',
               borderRadius: 8,
               border: 'none',
-              background: '#2563eb',
+              background: 'var(--btn-dark-bg)',
               color: '#fff',
               fontSize: 12.5,
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: 'pointer',
             }}
           >
@@ -433,15 +443,18 @@ export default function FinalReportsTab({
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setFilter(tab.key)}
+                onClick={() => {
+                  setFilter(tab.key);
+                  setPage(1);
+                }}
                 style={{
                   padding: '6px 12px',
-                  borderRadius: 999,
-                  border: `1px solid ${active ? '#2563eb' : 'var(--border-color)'}`,
-                  background: active ? '#2563eb' : 'var(--bg-surface)',
-                  color: active ? '#fff' : 'var(--text-body)',
+                  borderRadius: 6,
+                  border: `1px solid ${active ? 'var(--pill-active-border)' : 'var(--border-color)'}`,
+                  background: active ? 'var(--pill-active-bg)' : 'var(--bg-surface)',
+                  color: active ? 'var(--pill-active-fg)' : 'var(--text-body)',
                   fontSize: 12.5,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: 'pointer',
                 }}
               >
@@ -454,7 +467,10 @@ export default function FinalReportsTab({
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Tìm theo tên sự kiện, đơn vị..."
           style={{
             padding: '7px 12px',
@@ -485,7 +501,7 @@ export default function FinalReportsTab({
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {filteredItems.map((item) => {
+          {paginatedItems.map((item) => {
             const isSubmitted = item.final_report_status === 'submitted';
             const isApproved = item.final_report_status === 'approved';
             const isRejected = item.final_report_status === 'rejected';
@@ -613,10 +629,10 @@ export default function FinalReportsTab({
                           style={{
                             padding: '7px 12px',
                             borderRadius: 8,
-                            background: '#2563eb',
+                            background: 'var(--ptit-red, #c8102e)',
                             color: '#ffffff',
                             fontSize: 12,
-                            fontWeight: 700,
+                            fontWeight: 600,
                             textDecoration: 'none',
                           }}
                         >
@@ -765,10 +781,10 @@ export default function FinalReportsTab({
                           padding: '8px 14px',
                           borderRadius: 8,
                           border: 'none',
-                          background: '#2563eb',
+                          background: 'var(--ptit-red, #c8102e)',
                           color: '#fff',
                           fontSize: 12.5,
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'pointer',
                         }}
                       >
@@ -818,6 +834,14 @@ export default function FinalReportsTab({
               </div>
             );
           })}
+          <PaginationBar
+            currentPage={safePage}
+            totalItems={filteredItems.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="chương trình"
+          />
         </div>
       )}
     </div>

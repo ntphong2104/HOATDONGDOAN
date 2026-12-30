@@ -1076,7 +1076,7 @@ export default function AdminOverviewDashboard({ onNavigateTab }: AdminOverviewD
                             className={styles.progressFill}
                             style={{
                               width: `${Math.min(100, lcd.coverage_rate)}%`,
-                              background: lcd.lcd_color || '#1d4ed8',
+                              background: 'var(--text-primary)',
                             }}
                           />
                         </div>

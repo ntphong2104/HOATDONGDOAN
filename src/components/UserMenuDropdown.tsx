@@ -5,15 +5,12 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { fetchMeCached, invalidateClientMeCache } from '@/lib/client/me-cache';
 import {
-  UserIcon,
   ShieldCheckIcon,
   SettingsIcon,
   ScanCameraIcon,
   LogoutIcon,
   QrCodeIcon,
   CalendarIcon,
-  YouthUnionIcon,
-  UsersIcon,
   KeyIcon,
   BuildingIcon,
 } from '@/components/icons';
@@ -231,10 +228,10 @@ export default function UserMenuDropdown({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                  background: 'var(--ptit-red, #c8102e)',
                   color: '#ffffff',
-                  fontSize: '1.25rem',
-                  fontWeight: 800,
+                  fontSize: '1.15rem',
+                  fontWeight: 700,
                 }}
               >
                 {initialLetter}

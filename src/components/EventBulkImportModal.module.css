@@ -198,8 +198,8 @@
 }
 
 .select:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.08);
 }
 
 .dropZone {
@@ -254,8 +254,8 @@
 }
 
 .textarea:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.08);
 }
 
 .feedbackSuccess {
@@ -310,24 +310,22 @@
 }
 
 .submitButton {
-  padding: 0.65rem 1.5rem;
-  background: #2563eb;
+  padding: 0.6rem 1.35rem;
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
   border: none;
   border-radius: 8px;
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
-  transition: all 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .submitButton:hover:not(:disabled) {
-  background: #1d4ed8;
-  transform: translateY(-1px);
+  background: var(--ptit-red-hover, #a60d26);
 }
 
 .submitButton:disabled {
@@ -397,7 +395,7 @@
 
 .capacityProgressFillCurrent {
   height: 100%;
-  background: #3b82f6;
+  background: var(--text-primary);
 }
 
 .capacityProgressFillNew {
@@ -469,9 +467,9 @@
 }
 
 .filterTabBtnActive {
-  background: var(--tint-blue-bg);
-  border-color: #3b82f6;
-  color: var(--text-brand);
+  background: var(--pill-active-bg, #18181b);
+  border-color: var(--pill-active-border, #18181b);
+  color: var(--pill-active-fg, #ffffff);
 }
 
 .quickActions {

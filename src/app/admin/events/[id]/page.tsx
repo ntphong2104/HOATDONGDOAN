@@ -1156,7 +1156,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                 </span>
                 <span style={{ color: '#cbd5e1' }}>•</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: displayLoc ? 'var(--text-body)' : 'var(--text-subtle)', fontWeight: displayLoc ? 600 : 400 }}>
-                  <MapPinIcon size={15} color={displayLoc ? '#1d4ed8' : '#94a3b8'} />
+                  <MapPinIcon size={15} color={displayLoc ? 'var(--text-primary)' : '#94a3b8'} />
                   <span>{displayLoc || 'Chưa cập nhật địa điểm'}</span>
                 </span>
               </p>
@@ -1412,7 +1412,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                       setRequireRegistration(!newVal);
                     }
                   }}
-                  style={{ width: '18px', height: '18px', accentColor: requireRegistration ? '#2563eb' : '#d97706', cursor: 'pointer' }}
+                  style={{ width: '18px', height: '18px', accentColor: requireRegistration ? '#c8102e' : '#d97706', cursor: 'pointer' }}
                 />
                 {requireRegistration
                   ? 'Yêu cầu đăng ký trước khi điểm danh'
@@ -1524,7 +1524,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
               }}
             >
               <label style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-brand)', display: 'block', marginBottom: '0.5rem' }}>
-                🎓 Giới hạn khóa SV được đăng ký
+                Giới hạn khóa SV được đăng ký
               </label>
               {(() => {
                 const currentCohorts = normalizeAllowedCohorts(event.allowed_cohorts);
@@ -1567,11 +1567,11 @@ export default function EventDetailPage({ params }: { params?: any }) {
                   gap: '0.35rem',
                   padding: '0.4rem 0.75rem',
                   borderRadius: '8px',
-                  border: checked ? '2px solid #2563eb' : '1px solid var(--border-strong)',
-                  background: checked ? 'var(--tint-blue-strong)' : 'white',
+                  border: checked ? '1.5px solid var(--text-primary)' : '1px solid var(--border-strong)',
+                  background: checked ? 'var(--tint-blue-strong)' : 'var(--bg-surface)',
                   cursor: 'pointer',
                   fontSize: '0.85rem',
-                  fontWeight: checked ? 700 : 500,
+                  fontWeight: checked ? 600 : 500,
                   transition: 'all 0.15s',
                 });
 
@@ -1583,7 +1583,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                           type="checkbox"
                           checked={isAll}
                           onChange={() => { if (!isAll) saveCohorts([]); }}
-                          style={{ width: '16px', height: '16px', accentColor: '#2563eb' }}
+                          style={{ width: '16px', height: '16px', accentColor: '#c8102e' }}
                         />
                         Tất cả khóa
                       </label>
@@ -1595,7 +1595,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => toggleCohort(cohort)}
-                              style={{ width: '16px', height: '16px', accentColor: '#2563eb' }}
+                              style={{ width: '16px', height: '16px', accentColor: '#c8102e' }}
                             />
                             {cohort}
                           </label>
@@ -1753,7 +1753,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     overflow: 'hidden',
                   }}
                 >
-                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: regWindow.isOpen ? 'linear-gradient(90deg, #2563eb, #3b82f6)' : '#94a3b8' }} />
+                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: regWindow.isOpen ? 'var(--ptit-red, #c8102e)' : '#94a3b8' }} />
 
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -1792,23 +1792,22 @@ export default function EventDetailPage({ params }: { params?: any }) {
                       onClick={handleCopyLink}
                       style={{
                         width: '100%',
-                        height: '42px',
-                        background: copied ? '#16a34a' : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                        height: '40px',
+                        background: copied ? '#16a34a' : 'var(--ptit-red, #c8102e)',
                         color: '#ffffff',
                         border: 'none',
-                        borderRadius: '10px',
-                        fontWeight: 700,
-                        fontSize: '0.875rem',
+                        borderRadius: '8px',
+                        fontWeight: 600,
+                        fontSize: '0.85rem',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: '0.4rem',
-                        boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
-                        transition: 'all 0.15s ease',
+                        transition: 'background 0.15s ease',
                       }}
                     >
-                      <span>{copied ? 'Đã sao chép link Khán giả' : 'Sao Chép Link Khán Giả'}</span>
+                      <span>{copied ? 'Đã sao chép link khán giả' : 'Sao chép link khán giả'}</span>
                     </button>
 
                     {/* Secondary Actions Row */}
@@ -1922,7 +1921,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     overflow: 'hidden',
                   }}
                 >
-                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: event.is_recruitment_open !== false ? 'linear-gradient(90deg, #2563eb, #3b82f6)' : '#94a3b8' }} />
+                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: event.is_recruitment_open !== false ? 'var(--text-primary)' : '#94a3b8' }} />
 
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -1963,23 +1962,22 @@ export default function EventDetailPage({ params }: { params?: any }) {
                       onClick={handleCopyRecruitmentLink}
                       style={{
                         width: '100%',
-                        height: '42px',
-                        background: copiedRecruitment ? '#16a34a' : '#2563eb',
-                        color: '#ffffff',
+                        height: '40px',
+                        background: copiedRecruitment ? '#16a34a' : 'var(--btn-dark-bg, #18181b)',
+                        color: 'var(--btn-dark-fg, #ffffff)',
                         border: 'none',
-                        borderRadius: '10px',
-                        fontWeight: 700,
-                        fontSize: '0.875rem',
+                        borderRadius: '8px',
+                        fontWeight: 600,
+                        fontSize: '0.85rem',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: '0.4rem',
-                        boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
-                        transition: 'all 0.15s ease',
+                        transition: 'background 0.15s ease',
                       }}
                     >
-                      <span>{copiedRecruitment ? 'Đã sao chép link Tuyển CTV' : 'Sao Chép Link Tuyển CTV'}</span>
+                      <span>{copiedRecruitment ? 'Đã sao chép link tuyển CTV' : 'Sao chép link tuyển CTV'}</span>
                     </button>
 
                     {/* Secondary Actions Row */}
@@ -2085,15 +2083,14 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    padding: '0.625rem 1.25rem',
-                    background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+                    padding: '0.55rem 1.15rem',
+                    background: '#15803d',
                     color: 'white',
                     border: 'none',
-                    borderRadius: '10px',
-                    fontWeight: 700,
-                    fontSize: '0.875rem',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                    fontSize: '0.85rem',
                     cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(22, 163, 74, 0.25)',
                   }}
                 >
                   <QrCodeIcon size={16} />
@@ -2110,15 +2107,14 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    padding: '0.625rem 1.25rem',
-                    background: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+                    padding: '0.55rem 1.15rem',
+                    background: '#b45309',
                     color: 'white',
                     border: 'none',
-                    borderRadius: '10px',
-                    fontWeight: 700,
-                    fontSize: '0.875rem',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                    fontSize: '0.85rem',
                     cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(217, 119, 6, 0.25)',
                   }}
                 >
                   <QrCodeIcon size={16} />
@@ -2135,15 +2131,14 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    padding: '0.625rem 1.25rem',
-                    background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
+                    padding: '0.55rem 1.15rem',
+                    background: 'var(--ptit-red, #c8102e)',
                     color: 'white',
                     border: 'none',
-                    borderRadius: '10px',
-                    fontWeight: 700,
-                    fontSize: '0.875rem',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                    fontSize: '0.85rem',
                     cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(220, 38, 38, 0.25)',
                   }}
                 >
                   <QrCodeIcon size={16} />
@@ -2271,19 +2266,18 @@ export default function EventDetailPage({ params }: { params?: any }) {
                   setShowCapacityModal(true);
                 }}
                 style={{
-                  padding: '0.55rem 1.15rem',
-                  borderRadius: '10px',
-                  border: '1.5px solid #2563eb',
-                  background: 'var(--tint-blue-bg)',
-                  color: 'var(--text-brand)',
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
+                  padding: '0.5rem 1.05rem',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-strong)',
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  fontWeight: 600,
+                  fontSize: '0.84rem',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
-                  boxShadow: '0 1px 3px rgba(37, 99, 235, 0.1)',
-                  transition: 'all 0.15s ease',
+                  transition: 'background 0.15s ease',
                 }}
               >
                 <span>Thay đổi sức chứa</span>
@@ -2440,7 +2434,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                 onClick={() => setActiveTab('sessions')}
                 className={`${styles.tabButton} ${activeTab === 'sessions' ? styles.tabButtonActive : styles.tabButtonInactive}`}
               >
-                📑 Ca / Buổi Điểm Danh ({sessions.length})
+                Ca / Buổi điểm danh ({sessions.length})
               </button>
 
               <button
@@ -2506,16 +2500,14 @@ export default function EventDetailPage({ params }: { params?: any }) {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.45rem',
-                      background: '#2563eb',
-                      color: '#ffffff',
+                      background: 'var(--btn-dark-bg, #18181b)',
+                      color: 'var(--btn-dark-fg, #ffffff)',
                       border: 'none',
                       borderRadius: '8px',
                       padding: '0.5rem 0.9rem',
                       fontSize: '0.825rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)',
                     }}
                   >
                     <UploadCloudIcon size={16} />
@@ -2545,19 +2537,18 @@ export default function EventDetailPage({ params }: { params?: any }) {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.45rem',
-                      background: 'linear-gradient(135deg, #7c3aed, #6d28d9)',
+                      background: 'var(--ptit-red, #c8102e)',
                       color: '#fff',
                       border: 'none',
                       borderRadius: '8px',
                       padding: '0.5rem 0.9rem',
                       fontSize: '0.825rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
-                      boxShadow: '0 2px 8px rgba(124,58,237,0.25)',
                     }}
                   >
                     <PlusIcon size={16} />
-                    <span>Bổ Sung Điểm Danh (SA)</span>
+                    <span>Bổ sung điểm danh (SA)</span>
                   </button>
                 )}
               </div>
@@ -2730,18 +2721,17 @@ export default function EventDetailPage({ params }: { params?: any }) {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
-                  background: supplementing ? '#a78bfa' : 'linear-gradient(135deg, #7c3aed, #6d28d9)',
+                  background: supplementing ? 'var(--bg-muted)' : 'var(--ptit-red, #c8102e)',
                   color: '#fff',
                   border: 'none',
                   borderRadius: '8px',
-                  padding: '0.6rem 1.2rem',
-                  fontSize: '0.9rem',
-                  fontWeight: 700,
+                  padding: '0.55rem 1.15rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
                   cursor: supplementing ? 'not-allowed' : 'pointer',
-                  boxShadow: '0 2px 8px rgba(124,58,237,0.25)',
                 }}
               >
-                {supplementing ? 'Đang xử lý...' : 'Bổ Sung Điểm Danh'}
+                {supplementing ? 'Đang xử lý...' : 'Bổ sung điểm danh'}
               </button>
 
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: 'var(--status-purple-text)', fontStyle: 'italic' }}>
@@ -3050,18 +3040,17 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    padding: '0.6rem 1.2rem',
-                    background: '#2563eb',
+                    padding: '0.55rem 1.1rem',
+                    background: 'var(--ptit-red, #c8102e)',
                     color: '#ffffff',
                     border: 'none',
-                    borderRadius: '10px',
-                    fontWeight: 700,
-                    fontSize: '0.875rem',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                    fontSize: '0.85rem',
                     cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
                   }}
                 >
-                  <span>+ Thêm Ca / Buổi Mới</span>
+                  <span>+ Thêm ca / buổi mới</span>
                 </button>
                 )}
               </div>
@@ -3106,29 +3095,29 @@ export default function EventDetailPage({ params }: { params?: any }) {
                               borderRadius: '6px',
                               border: '1px solid var(--tint-amber-border)',
                             }}>
-                              ⭐ Ca Chính (Khán Giả)
+                              Ca chính (Khán giả)
                             </span>
                           ) : s.session_type === 'internal' ? (
                             <span style={{
                               fontSize: '0.75rem',
-                              fontWeight: 700,
+                              fontWeight: 600,
                               background: 'var(--bg-muted)',
                               color: 'var(--text-muted)',
                               padding: '0.2rem 0.6rem',
                               borderRadius: '6px',
                             }}>
-                              🔒 Nội Bộ BTC/CTV
+                              Nội bộ BTC/CTV
                             </span>
                           ) : (
                             <span style={{
                               fontSize: '0.75rem',
-                              fontWeight: 700,
+                              fontWeight: 600,
                               background: 'var(--tint-green-bg)',
                               color: 'var(--status-green-text)',
                               padding: '0.2rem 0.6rem',
                               borderRadius: '6px',
                             }}>
-                              👥 Mở Cho Khán Giả
+                              Mở cho khán giả
                             </span>
                           )}
                         </div>
@@ -3186,7 +3175,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                               cursor: 'pointer',
                             }}
                           >
-                            ⭐ Đặt Làm Ca Chính
+                            Đặt làm ca chính
                           </button>
                         )}
                         <button
@@ -3194,7 +3183,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                           onClick={() => handleToggleSessionType(s.id)}
                           style={{
                             fontSize: '0.75rem',
-                            fontWeight: 700,
+                            fontWeight: 600,
                             padding: '0.35rem 0.65rem',
                             borderRadius: '6px',
                             background: s.session_type === 'internal' ? 'var(--tint-green-bg)' : 'var(--bg-subtle)',
@@ -3203,7 +3192,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                             cursor: 'pointer',
                           }}
                         >
-                          {s.session_type === 'internal' ? '🔓 Đổi Sang Mở Cho SV' : '🔒 Đổi Thành Nội Bộ BTC'}
+                          {s.session_type === 'internal' ? 'Đổi sang mở cho SV' : 'Đổi thành nội bộ BTC'}
                         </button>
                       </div>
 
@@ -3268,21 +3257,20 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     }}
                     style={{
                       padding: '0.45rem 0.95rem',
-                      background: '#2563eb',
-                      color: '#ffffff',
+                      background: 'var(--btn-dark-bg, #18181b)',
+                      color: 'var(--btn-dark-fg, #ffffff)',
                       border: 'none',
                       borderRadius: '8px',
                       fontSize: '0.8rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.4rem',
-                      boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)',
                     }}
                   >
                     <UploadCloudIcon size={15} />
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><DownloadIcon size={14} /> Nạp DS Đăng Ký (Khán Giả)</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><DownloadIcon size={14} /> Nạp DS đăng ký (Khán giả)</span>
                   </button>
                 )}
 
@@ -3680,21 +3668,20 @@ export default function EventDetailPage({ params }: { params?: any }) {
                       onClick={() => setShowAddDeptForm(!showAddDeptForm)}
                       style={{
                         height: '38px',
-                        padding: '0 1.25rem',
-                        background: showAddDeptForm ? 'var(--bg-muted)' : '#2563eb',
+                        padding: '0 1.15rem',
+                        background: showAddDeptForm ? 'var(--bg-muted)' : 'var(--ptit-red, #c8102e)',
                         color: showAddDeptForm ? 'var(--text-secondary)' : '#ffffff',
-                        border: showAddDeptForm ? '1.5px solid var(--border-strong)' : 'none',
-                        borderRadius: '10px',
-                        fontSize: '0.85rem',
-                        fontWeight: 700,
+                        border: showAddDeptForm ? '1px solid var(--border-strong)' : 'none',
+                        borderRadius: '8px',
+                        fontSize: '0.84rem',
+                        fontWeight: 600,
                         cursor: 'pointer',
-                        boxShadow: showAddDeptForm ? 'none' : '0 2px 6px rgba(37, 99, 235, 0.25)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.35rem',
                       }}
                     >
-                      <span>{showAddDeptForm ? 'Đóng Form' : '+ Thêm Ban Mới'}</span>
+                      <span>{showAddDeptForm ? 'Đóng form' : '+ Thêm ban mới'}</span>
                     </button>
                   </div>
                 </div>
@@ -3840,17 +3827,16 @@ export default function EventDetailPage({ params }: { params?: any }) {
                         disabled={savingDepts}
                         style={{
                           padding: '0.5rem 1.25rem',
-                          background: '#2563eb',
+                          background: 'var(--ptit-red, #c8102e)',
                           color: '#ffffff',
                           border: 'none',
                           borderRadius: '8px',
                           fontSize: '0.825rem',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'pointer',
-                          boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
                         }}
                       >
-                        {savingDepts ? 'Đang lưu...' : 'Lưu Ban Mới'}
+                        {savingDepts ? 'Đang lưu...' : 'Lưu ban mới'}
                       </button>
                     </div>
                   </div>
@@ -3942,21 +3928,20 @@ export default function EventDetailPage({ params }: { params?: any }) {
                         }}
                         style={{
                           padding: '0.45rem 0.95rem',
-                          background: '#2563eb',
-                          color: '#ffffff',
+                          background: 'var(--btn-dark-bg, #18181b)',
+                          color: 'var(--btn-dark-fg, #ffffff)',
                           border: 'none',
                           borderRadius: '8px',
                           fontSize: '0.8rem',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.4rem',
-                          boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)',
                         }}
                       >
                         <UploadCloudIcon size={15} />
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><DownloadIcon size={14} /> Nạp Danh Sách CTV</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><DownloadIcon size={14} /> Nạp danh sách CTV</span>
                       </button>
                     )}
 
@@ -4446,17 +4431,17 @@ export default function EventDetailPage({ params }: { params?: any }) {
                       onClick={handleSubmitEventRating}
                       disabled={submittingRating}
                       style={{
-                        padding: '0.55rem 1.25rem',
-                        background: '#2563eb',
+                        padding: '0.55rem 1.2rem',
+                        background: 'var(--ptit-red, #c8102e)',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '8px',
-                        fontWeight: 700,
-                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        fontSize: '0.85rem',
                         cursor: 'pointer',
                       }}
                     >
-                      {submittingRating ? 'Đang gửi...' : 'Gửi Đánh Giá Sau Sự Kiện'}
+                      {submittingRating ? 'Đang gửi...' : 'Gửi đánh giá sau sự kiện'}
                     </button>
                   </div>
                 </div>
@@ -4536,8 +4521,8 @@ export default function EventDetailPage({ params }: { params?: any }) {
             padding: '1.5rem',
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
           }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 1rem', fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-              ➕ Thêm Ca / Buổi Điểm Danh Mới
+            <h3 style={{ margin: '0 0 1rem', fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Thêm ca / buổi điểm danh mới
             </h3>
 
             <form onSubmit={handleAddSession} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -4634,15 +4619,15 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     style={{
                       padding: '0.55rem',
                       borderRadius: '8px',
-                      border: newSessionType === 'participant' ? '2px solid #2563eb' : '1.5px solid var(--border-strong)',
+                      border: newSessionType === 'participant' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-strong)',
                       background: newSessionType === 'participant' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
-                      color: newSessionType === 'participant' ? 'var(--text-brand)' : 'var(--text-secondary)',
+                      color: newSessionType === 'participant' ? 'var(--text-primary)' : 'var(--text-secondary)',
                       fontSize: '0.825rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
                     }}
                   >
-                    👥 Mở Cho Khán Giả & SV
+                    Mở cho khán giả & SV
                   </button>
                   <button
                     type="button"
@@ -4653,15 +4638,15 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     style={{
                       padding: '0.55rem',
                       borderRadius: '8px',
-                      border: newSessionType === 'internal' ? '2px solid #7c3aed' : '1.5px solid var(--border-strong)',
-                      background: newSessionType === 'internal' ? 'var(--tint-purple-bg)' : 'var(--bg-surface)',
-                      color: newSessionType === 'internal' ? 'var(--status-purple-text)' : 'var(--text-secondary)',
+                      border: newSessionType === 'internal' ? '1.5px solid var(--text-primary)' : '1px solid var(--border-strong)',
+                      background: newSessionType === 'internal' ? 'var(--tint-blue-bg)' : 'var(--bg-surface)',
+                      color: newSessionType === 'internal' ? 'var(--text-primary)' : 'var(--text-secondary)',
                       fontSize: '0.825rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
                     }}
                   >
-                    🔒 Nội Bộ BTC & CTV
+                    Nội bộ BTC & CTV
                   </button>
                 </div>
               </div>
@@ -4675,8 +4660,8 @@ export default function EventDetailPage({ params }: { params?: any }) {
                     onChange={(e) => setNewSessionIsMain(e.target.checked)}
                     style={{ width: '16px', height: '16px', accentColor: '#d97706' }}
                   />
-                  <label htmlFor="newSessionIsMain" style={{ fontSize: '0.825rem', fontWeight: 700, color: 'var(--status-amber-text)', cursor: 'pointer' }}>
-                    ⭐ Đặt làm Ca Chính (Hiển thị ngày giờ trên trang Đăng ký)
+                  <label htmlFor="newSessionIsMain" style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--status-amber-text)', cursor: 'pointer' }}>
+                    Đặt làm ca chính (hiển thị ngày giờ trên trang đăng ký)
                   </label>
                 </div>
               )}
@@ -4707,16 +4692,16 @@ export default function EventDetailPage({ params }: { params?: any }) {
                   disabled={savingSession}
                   style={{
                     padding: '0.55rem 1.25rem',
-                    background: '#2563eb',
+                    background: 'var(--ptit-red, #c8102e)',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '0.85rem',
                     cursor: 'pointer',
                   }}
                 >
-                  {savingSession ? 'Đang lưu...' : 'Lưu Ca Điểm Danh'}
+                  {savingSession ? 'Đang lưu...' : 'Lưu ca điểm danh'}
                 </button>
               </div>
             </form>
@@ -4822,10 +4807,10 @@ export default function EventDetailPage({ params }: { params?: any }) {
                       style={{
                         padding: '0.35rem 0.75rem',
                         borderRadius: '6px',
-                        border: newCapacity === cap ? '1.5px solid #2563eb' : '1px solid var(--border-color)',
-                        background: newCapacity === cap ? 'var(--tint-blue-bg)' : 'var(--bg-subtle)',
-                        color: newCapacity === cap ? 'var(--text-brand)' : 'var(--text-secondary)',
-                        fontWeight: newCapacity === cap ? 700 : 500,
+                        border: newCapacity === cap ? '1.5px solid var(--pill-active-border, #18181b)' : '1px solid var(--border-color)',
+                        background: newCapacity === cap ? 'var(--pill-active-bg, #18181b)' : 'var(--bg-subtle)',
+                        color: newCapacity === cap ? 'var(--pill-active-fg, #ffffff)' : 'var(--text-secondary)',
+                        fontWeight: newCapacity === cap ? 600 : 500,
                         fontSize: '0.8rem',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
@@ -4880,16 +4865,16 @@ export default function EventDetailPage({ params }: { params?: any }) {
                   disabled={savingCapacity}
                   style={{
                     padding: '0.55rem 1.25rem',
-                    background: '#2563eb',
+                    background: 'var(--ptit-red, #c8102e)',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '0.85rem',
                     cursor: savingCapacity ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {savingCapacity ? 'Đang lưu...' : 'Lưu Thay Đổi'}
+                  {savingCapacity ? 'Đang lưu...' : 'Lưu thay đổi'}
                 </button>
               </div>
             </form>
@@ -5104,7 +5089,7 @@ export default function EventDetailPage({ params }: { params?: any }) {
                 <button
                   type="submit"
                   disabled={savingEventMeta}
-                  style={{ padding: '0.5rem 1.15rem', background: '#1d4ed8', color: '#ffffff', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: '0.84rem', cursor: savingEventMeta ? 'not-allowed' : 'pointer' }}
+                  style={{ padding: '0.5rem 1.15rem', background: 'var(--ptit-red, #c8102e)', color: '#ffffff', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: '0.84rem', cursor: savingEventMeta ? 'not-allowed' : 'pointer' }}
                 >
                   {savingEventMeta ? 'Đang lưu...' : 'Lưu thay đổi'}
                 </button>

@@ -194,14 +194,14 @@
 }
 
 .scopeTabBtnActive {
-  background: var(--scope-active-bg, #eff6ff);
-  border-color: var(--scope-active-border, #3b82f6);
-  color: var(--scope-active-title, #1e40af);
+  background: var(--scope-active-bg, #f4f4f5);
+  border-color: var(--scope-active-border, #18181b);
+  color: var(--scope-active-title, #18181b);
 }
 
 .scopeTabBtnActive:hover {
-  background: var(--scope-active-bg, #eff6ff);
-  border-color: var(--scope-active-border, #3b82f6);
+  background: var(--scope-active-bg, #f4f4f5);
+  border-color: var(--scope-active-border, #18181b);
 }
 
 .scopeTabTop {
@@ -223,7 +223,7 @@
 }
 
 .scopeTabBtnActive .scopeTabTitle {
-  color: var(--scope-active-title, #1e40af);
+  color: var(--scope-active-title, #18181b);
 }
 
 .scopeCountPill {
@@ -242,9 +242,9 @@
 }
 
 .scopeTabBtnActive .scopeCountPill {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
+  background: var(--pill-active-bg);
+  border-color: var(--pill-active-border);
+  color: var(--pill-active-fg);
 }
 
 .scopeTabDesc {
@@ -359,20 +359,17 @@
 
 .podiumFirst {
   border-color: var(--tint-amber-border);
-  background: linear-gradient(180deg, var(--tint-amber-bg) 0%, var(--bg-surface) 75%);
-  box-shadow: var(--card-shadow);
+  background: var(--bg-surface);
 }
 
 .podiumSecond {
   border-color: var(--border-strong);
-  background: linear-gradient(180deg, var(--bg-subtle) 0%, var(--bg-surface) 75%);
-  box-shadow: var(--card-shadow);
+  background: var(--bg-surface);
 }
 
 .podiumThird {
-  border-color: var(--tint-amber-border);
-  background: linear-gradient(180deg, var(--tint-amber-bg) 0%, var(--bg-surface) 80%);
-  box-shadow: var(--card-shadow);
+  border-color: var(--border-color);
+  background: var(--bg-surface);
 }
 
 .podiumTop {
@@ -496,14 +493,14 @@
 }
 
 .tabBtnActive {
-  background: var(--pill-active-bg, #1d4ed8);
-  border-color: var(--pill-active-border, var(--brand-accent));
+  background: var(--pill-active-bg, #18181b);
+  border-color: var(--pill-active-border, #18181b);
   color: var(--pill-active-fg, #ffffff);
 }
 
 .tabBtnActive:hover {
-  background: var(--pill-active-bg, #1e40af);
-  border-color: var(--pill-active-border, var(--brand-accent));
+  background: var(--pill-active-bg, #18181b);
+  border-color: var(--pill-active-border, #18181b);
   color: var(--pill-active-fg, #ffffff);
 }
 
@@ -542,8 +539,7 @@
 }
 
 .searchInput:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--text-primary);
 }
 
 .filterSelect {

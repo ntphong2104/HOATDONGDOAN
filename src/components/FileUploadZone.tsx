@@ -173,10 +173,10 @@ export default function FileUploadZone({
       {uploading && (
         <div className={styles.selectedCard} style={{ background: 'var(--tint-blue-bg)', borderColor: 'var(--tint-blue-border)' }}>
           <div className={styles.selectedInfo} style={{ color: 'var(--text-brand-strong)' }}>
-            <div style={{ width: '18px', height: '18px', border: '2px solid #2563eb', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }}></div>
+            <div style={{ width: '18px', height: '18px', border: '2px solid var(--text-primary)', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }}></div>
             <div>
               <strong>Đang nạp dữ liệu danh sách sinh viên...</strong>
-              <div style={{ fontSize: '0.775rem', color: '#3b82f6' }}>Vui lòng chờ trong giây lát</div>
+              <div style={{ fontSize: '0.775rem', color: 'var(--text-muted)' }}>Vui lòng chờ trong giây lát</div>
             </div>
           </div>
         </div>

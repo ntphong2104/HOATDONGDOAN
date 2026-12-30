@@ -684,18 +684,17 @@ export default function ProposalDetailPage({
                     onClick={handleConfirmApprove}
                     disabled={actionLoading}
                     style={{
-                      padding: '0.65rem 1.35rem',
-                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                      padding: '0.6rem 1.25rem',
+                      background: '#15803d',
                       color: '#ffffff',
                       border: 'none',
-                      borderRadius: '10px',
-                      fontWeight: 800,
-                      fontSize: '0.9rem',
+                      borderRadius: '8px',
+                      fontWeight: 600,
+                      fontSize: '0.875rem',
                       cursor: 'pointer',
-                      boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)',
                     }}
                   >
-                    {actionLoading ? 'Đang duyệt...' : 'Phê Duyệt Cấp Này'}
+                    {actionLoading ? 'Đang duyệt...' : 'Phê duyệt cấp này'}
                   </button>
 
                   {proposal.current_stage === 'super_admin' && (
@@ -1157,8 +1156,8 @@ export default function ProposalDetailPage({
                     style={{
                       width: '32px',
                       height: '32px',
-                      borderRadius: '10px',
-                      background: getStepStatus('ctsv') === 'done' ? '#16a34a' : getStepStatus('ctsv') === 'current' ? '#2563eb' : '#94a3b8',
+                      borderRadius: '8px',
+                      background: getStepStatus('ctsv') === 'done' ? '#16a34a' : getStepStatus('ctsv') === 'current' ? 'var(--ptit-red, #c8102e)' : '#94a3b8',
                       color: '#ffffff',
                       fontWeight: 800,
                       fontSize: '0.9rem',
@@ -1298,24 +1297,22 @@ export default function ProposalDetailPage({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.45rem',
-                      padding: '0.55rem 1.15rem',
+                      padding: '0.5rem 1.1rem',
                       background: proposal.archived_plan_url
-                        ? 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)'
-                        : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                        ? '#15803d'
+                        : 'var(--btn-dark-bg, #18181b)',
                       color: '#ffffff',
-                      borderRadius: '10px',
-                      fontWeight: 700,
-                      fontSize: '0.875rem',
+                      borderRadius: '8px',
+                      fontWeight: 600,
+                      fontSize: '0.85rem',
                       textDecoration: 'none',
-                      boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
-                      transition: 'transform 0.15s ease',
                     }}
                   >
                     <FileTextIcon size={16} color="#ffffff" />
                     <span>
                       {proposal.archived_plan_url
-                        ? 'Xem Kế Hoạch (Kho Drive ĐTN) ↗'
-                        : 'Xem File Kế Hoạch Chi Tiết ↗'}
+                        ? 'Xem kế hoạch (Kho Drive ĐTN) ↗'
+                        : 'Xem file kế hoạch chi tiết ↗'}
                     </span>
                   </a>
                   {isSafeExternalUrl(proposal.drive_folder_url) && (
@@ -1505,17 +1502,17 @@ export default function ProposalDetailPage({
                       onClick={handleSubmitRating}
                       disabled={submittingRating}
                       style={{
-                        padding: '0.55rem 1.25rem',
-                        background: '#2563eb',
+                        padding: '0.55rem 1.2rem',
+                        background: 'var(--ptit-red, #c8102e)',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '8px',
-                        fontWeight: 700,
-                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        fontSize: '0.85rem',
                         cursor: 'pointer',
                       }}
                     >
-                      {submittingRating ? 'Đang gửi...' : 'Gửi Nhận Xét Đánh Giá'}
+                      {submittingRating ? 'Đang gửi...' : 'Gửi nhận xét đánh giá'}
                     </button>
                   </div>
                 </div>

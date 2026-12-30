@@ -157,8 +157,7 @@
 .searchInput:focus {
   outline: none;
   background: var(--bg-surface);
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--text-primary);
 }
 
 .chipRow {
@@ -185,9 +184,9 @@
 }
 
 .chipActive {
-  background: #1d4ed8;
-  border-color: var(--brand-accent);
-  color: #ffffff;
+  background: var(--pill-active-bg);
+  border-color: var(--pill-active-border);
+  color: var(--pill-active-fg);
 }
 
 /* Compact Scrollable Catalog List */
@@ -220,12 +219,12 @@
 }
 
 .itemRowSelected {
-  border-color: #3b82f6;
-  background: var(--tint-blue-bg);
+  border-color: var(--text-primary);
+  background: var(--bg-subtle);
 }
 
 .itemRowSelected:hover {
-  background: var(--tint-blue-bg);
+  background: var(--bg-subtle);
 }
 
 .itemRowOut {
@@ -442,32 +441,31 @@
 
 .fieldInput:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--text-primary);
 }
 
 .submitBtn {
   width: 100%;
   margin-top: 0.25rem;
-  padding: 0.7rem 1.25rem;
-  border-radius: 11px;
-  border: none;
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  padding: 0.68rem 1.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--ptit-red, #c8102e);
+  background: var(--ptit-red, #c8102e);
   color: #ffffff;
-  font-weight: 800;
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: 0.88rem;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
-  transition: all 0.15s ease;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .submitBtn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+  background: var(--ptit-red-hover, #a60d26);
+  border-color: var(--ptit-red-hover, #a60d26);
 }
 
 .submitBtn:disabled {
-  background: #94a3b8;
-  box-shadow: none;
+  background: var(--bg-muted);
+  border-color: var(--border-color);
+  color: var(--text-muted);
   cursor: not-allowed;
 }
